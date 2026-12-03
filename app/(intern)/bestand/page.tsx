@@ -3,15 +3,43 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   abgangBuchen,
+  entnahmeStornieren,
   ladeBestandReichweite,
+  ladeEntnahmen,
   ladeNegativeBestaende,
   type AbgangQuelle,
 } from "@/lib/bestand";
 import { KASSE_STANDORT, STANDORTE, standortName } from "@/lib/sumup-model";
+import { ConfirmSubmit, SubmitButton } from "@/app/(intern)/_components/ui/form";
 
 export const dynamic = "force-dynamic";
 
 const STANDORT_STANDARD = KASSE_STANDORT;
+const TZ = "Europe/Berlin";
+const LISTE_TAGE = 30;
+
+/** Erster Tag des laufenden Monats in Berlin, 00:00 Ortszeit (Winterzeit-Offset genuegt). */
+function monatsanfangBerlin(jetzt: Date): Date {
+  const [jahr, monat] = jetzt
+    .toLocaleDateString("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" })
+    .split("-");
+  return new Date(`${jahr}-${monat}-01T00:00:00+01:00`);
+}
+
+function datumZeit(iso: string): string {
+  return new Date(iso).toLocaleString("de-DE", {
+    timeZone: TZ,
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function zurueck(formData: FormData): never {
+  const standort = (formData.get("standort_id") as string) || STANDORT_STANDARD;
+  redirect(`/bestand?standort=${encodeURIComponent(standort)}`);
+}
 
 async function buchen(formData: FormData) {
   "use server";
@@ -34,7 +62,16 @@ async function buchen(formData: FormData) {
     gebucht_von: gebuchtVon,
   });
 
-  redirect("/bestand");
+  zurueck(formData);
+}
+
+async function stornieren(formData: FormData) {
+  "use server";
+  const cookieStore = await cookies();
+  const gebuchtVon = cookieStore.get("pipeline_user")?.value ?? "Unbekannt";
+  const id = formData.get("id") as string;
+  if (id) await entnahmeStornieren(id, gebuchtVon);
+  zurueck(formData);
 }
 
 export default async function BestandPage({
@@ -47,10 +84,30 @@ export default async function BestandPage({
   const cookieStore = await cookies();
   const currentUser = cookieStore.get("pipeline_user")?.value ?? "Unbekannt";
 
-  const [bestand, minus] = await Promise.all([
+  const jetzt = new Date();
+  const monatsanfang = monatsanfangBerlin(jetzt);
+  const listeAb = new Date(jetzt.getTime() - LISTE_TAGE * 24 * 60 * 60 * 1000);
+  const seit = monatsanfang < listeAb ? monatsanfang : listeAb;
+
+  const [bestand, minus, entnahmenAlle] = await Promise.all([
     ladeBestandReichweite(standortId),
     ladeNegativeBestaende(),
+    ladeEntnahmen(standortId, seit),
   ]);
+
+  const entnahmen = entnahmenAlle.filter((e) => new Date(e.erstellt_am) >= listeAb);
+
+  // Monatssumme je Marke, ohne stornierte Buchungen: das ist die Zahl, nach der eine Marke fragt.
+  const summen = new Map<string, { tasting: number; abschrift: number }>();
+  for (const e of entnahmenAlle) {
+    if (e.storniert || new Date(e.erstellt_am) < monatsanfang) continue;
+    const marke = e.brand_name ?? "ohne Marke";
+    const sum = summen.get(marke) ?? { tasting: 0, abschrift: 0 };
+    if (e.quelle === "muster_entnahme") sum.tasting += e.menge;
+    else sum.abschrift += e.menge;
+    summen.set(marke, sum);
+  }
+  const monatName = jetzt.toLocaleDateString("de-DE", { timeZone: TZ, month: "long" });
 
   // Ueber alle Laeden, nicht nur ueber den gezeigten: das Minus steht im
   // Alexa, die Seite zeigt seit Beeskow standardmaessig den anderen Laden.
@@ -205,14 +262,98 @@ export default async function BestandPage({
               <p className="text-stone text-xs mt-1">Die Marke sieht den Anlass in ihrem Portal. Tasting wird nicht vergütet.</p>
             </div>
             <div className="sm:col-span-2">
-              <button
-                type="submit"
-                className="px-6 py-3 bg-bronze text-green-dark text-sm font-semibold hover:bg-bronze-light transition-colors"
-              >
-                Buchen →
-              </button>
+              {/* Gesperrt waehrend die Buchung laeuft: ohne Rueckmeldung wurde ein Tasting dreifach gebucht. */}
+              <SubmitButton>Buchen →</SubmitButton>
             </div>
           </form>
+        </div>
+
+        <div className="border-t border-stone-dark pt-6 mt-10">
+          <p className="text-bronze text-xs font-mono tracking-[0.3em] uppercase mb-4">
+            Entnahmen · {standortName(standortId)}
+          </p>
+
+          <p className="text-stone text-xs font-mono uppercase tracking-widest mb-2">
+            Summe {monatName} je Marke
+          </p>
+          {summen.size === 0 ? (
+            <p className="text-stone text-sm font-mono mb-8">Im {monatName} noch nichts entnommen.</p>
+          ) : (
+            <ul className="mb-8 space-y-1">
+              {[...summen.entries()]
+                .sort((a, b) => b[1].tasting + b[1].abschrift - (a[1].tasting + a[1].abschrift))
+                .map(([marke, sum]) => (
+                  <li key={marke} className="text-sm font-mono text-cream">
+                    {marke}
+                    <span className="text-stone">
+                      {" "}
+                      · {sum.tasting} Tasting
+                      {sum.abschrift > 0 ? ` · ${sum.abschrift} Abschrift` : ""}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          )}
+
+          <p className="text-stone text-xs font-mono uppercase tracking-widest mb-2">
+            Letzte {LISTE_TAGE} Tage
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm font-mono">
+              <thead>
+                <tr className="text-stone text-xs uppercase tracking-widest text-left border-b border-stone-dark">
+                  <th className="py-2 pr-4">Datum</th>
+                  <th className="py-2 pr-4">Artikel</th>
+                  <th className="py-2 pr-4">Marke</th>
+                  <th className="py-2 pr-4 text-right">Menge</th>
+                  <th className="py-2 pr-4">Grund</th>
+                  <th className="py-2 pr-4">Anlass</th>
+                  <th className="py-2 pr-4">Von</th>
+                  <th className="py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {entnahmen.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="py-4 text-stone">
+                      Keine Tasting-Entnahme und keine Abschrift in den letzten {LISTE_TAGE} Tagen.
+                    </td>
+                  </tr>
+                )}
+                {entnahmen.map((e) => (
+                  <tr key={e.id} className={`border-b border-stone-dark/40 ${e.storniert ? "opacity-40" : ""}`}>
+                    <td className="py-2 pr-4 text-stone whitespace-nowrap">{datumZeit(e.erstellt_am)}</td>
+                    <td className={`py-2 pr-4 text-cream ${e.storniert ? "line-through" : ""}`}>
+                      {e.artikel_name ?? e.ean}
+                    </td>
+                    <td className="py-2 pr-4 text-stone">{e.brand_name ?? "—"}</td>
+                    <td className={`py-2 pr-4 text-cream text-right ${e.storniert ? "line-through" : ""}`}>
+                      {e.menge}
+                    </td>
+                    <td className="py-2 pr-4 text-stone">
+                      {e.quelle === "muster_entnahme" ? "Tasting" : "Abschrift"}
+                    </td>
+                    <td className="py-2 pr-4 text-stone">{e.notiz ?? "—"}</td>
+                    <td className="py-2 pr-4 text-stone">{e.gebucht_von ?? "—"}</td>
+                    <td className="py-2 text-right whitespace-nowrap">
+                      {e.storniert ? (
+                        <span className="text-stone text-xs">storniert</span>
+                      ) : (
+                        <form action={stornieren}>
+                          <input type="hidden" name="id" value={e.id} />
+                          <input type="hidden" name="standort_id" value={standortId} />
+                          <ConfirmSubmit frage={`${e.menge} zurückbuchen?`}>Storno</ConfirmSubmit>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-stone text-xs mt-2">
+            Storno löscht nichts: es bucht die Menge als Korrektur zurück. Die Marke sieht beides in ihrem Portal.
+          </p>
         </div>
       </div>
     </div>
