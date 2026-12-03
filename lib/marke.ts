@@ -348,13 +348,29 @@ export async function ladeBestand(brandId: string): Promise<{ zeilen: BestandZei
     db.from("bestand_reichweite").select("*").in("ean", eans),
     db
       .from("bestand_bewegungen")
-      .select("erstellt_am, ean, quelle, menge_delta, notiz")
+      .select("id, referenz_id, erstellt_am, ean, quelle, menge_delta, notiz")
       .in("ean", eans)
       .order("erstellt_am", { ascending: false })
       .limit(5000),
   ]);
   if (e1) throw e1;
   if (e2) throw e2;
+
+  // Ein Storno aus /bestand ist eine Korrektur mit referenz_id auf die Entnahme.
+  // Fuer die Marke war das eine Fehlbuchung: beide Zeilen fallen aus Konto und
+  // Bewegungsliste, statt als "Tasting 1" plus "Korrektur +1" stehen zu bleiben.
+  // Netto aendert das am Bestand nichts, beide heben sich auf.
+  const entnahmeIds = new Set(
+    (bew ?? []).filter((b) => b.quelle === "muster_entnahme" || b.quelle === "abschrift").map((b) => b.id as string),
+  );
+  const storniert = new Set<string>();
+  for (const b of bew ?? []) {
+    if (b.quelle === "korrektur" && b.referenz_id && entnahmeIds.has(b.referenz_id)) {
+      storniert.add(b.referenz_id);
+      storniert.add(b.id);
+    }
+  }
+  const gueltig = (bew ?? []).filter((b) => !storniert.has(b.id));
 
   const name = new Map(artikel.map((a) => [a.ean, a.artikel_name]));
   const rw = new Map<string, { bestand: number; verkauf_pro_tag: number; nachbestellung_empfohlen: boolean }>();
@@ -368,7 +384,7 @@ export async function ladeBestand(brandId: string): Promise<{ zeilen: BestandZei
   }
 
   const konten = new Map<string, BestandZeile["konto"]>();
-  for (const b of bew ?? []) {
+  for (const b of gueltig) {
     const k = konten.get(b.ean) ?? { geliefert: 0, verkauft: 0, tasting: 0, abschrift: 0, korrektur: 0 };
     const m = Number(b.menge_delta);
     if (b.quelle === "wareneingang") k.geliefert += m;
@@ -396,7 +412,7 @@ export async function ladeBestand(brandId: string): Promise<{ zeilen: BestandZei
     };
   });
 
-  const bewegungen: Bewegung[] = (bew ?? []).slice(0, 200).map((b) => ({
+  const bewegungen: Bewegung[] = gueltig.slice(0, 200).map((b) => ({
     erstellt_am: b.erstellt_am,
     ean: b.ean,
     artikel_name: name.get(b.ean) ?? b.ean,
