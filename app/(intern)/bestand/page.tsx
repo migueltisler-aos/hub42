@@ -352,7 +352,7 @@ export default async function BestandPage({
             </table>
           </div>
           <p className="text-stone text-xs mt-2">
-            Storno löscht nichts: es bucht die Menge als Korrektur zurück. Die Marke sieht beides in ihrem Portal.
+            Storno löscht nichts: es bucht die Menge als Korrektur zurück. Im Portal der Marke fallen beide Zeilen weg.
           </p>
         </div>
       </div>
