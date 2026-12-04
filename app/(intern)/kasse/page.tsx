@@ -7,8 +7,14 @@ import { ALTERSGRUPPEN, GESCHLECHTER, type Altersgruppe, type Geschlecht } from 
 import type { ActionState } from "@/lib/action-state";
 import { PageShell } from "../_components/ui/surfaces";
 import KasseClient from "./KasseClient";
-import NachbestellPanel from "./NachbestellPanel";
-import { ladeNachbestellMarken, nachbestellungMarkeAusloesen } from "@/lib/nachbestellung";
+import NachbestellPanel, { type NachbestellMeldung } from "./NachbestellPanel";
+import {
+  NACHBESTELL_STATUS,
+  ladeMarkenAmLaden,
+  ladeNachbestellMarken,
+  nachbestellStatusSetzen,
+  nachbestellungMarkeAusloesen,
+} from "@/lib/nachbestellung";
 import { ladeNachschubEmail } from "@/lib/wareneingang";
 
 export const dynamic = "force-dynamic";
@@ -47,17 +53,30 @@ async function nachbestellenMarke(formData: FormData) {
   }
 
   const von = (await cookies()).get("pipeline_user")?.value ?? "Unbekannt";
-  const ok = await nachbestellungMarkeAusloesen(brandId, standortId, mengen, von);
+  const hinweis = String(formData.get("hinweis") ?? "").trim() || null;
+  const ok = await nachbestellungMarkeAusloesen(brandId, standortId, mengen, von, hinweis);
   revalidatePath("/kasse");
   redirect(`/kasse?${ok ? "nachbestellt" : "gesperrt"}=${brandId}`);
+}
+
+async function standMelden(formData: FormData) {
+  "use server";
+  const [brandId, standortId] = String(formData.get("marke") ?? "").split("|");
+  const status = NACHBESTELL_STATUS.find((s) => s === formData.get("status"));
+  if (!brandId || !standortId || !status) return;
+  const hinweis = String(formData.get("hinweis") ?? "").trim() || null;
+  const von = (await cookies()).get("pipeline_user")?.value ?? "Unbekannt";
+  await nachbestellStatusSetzen(brandId, standortId, status, hinweis, von);
+  revalidatePath("/kasse");
+  redirect(`/kasse?status=${encodeURIComponent(status)}&marke=${brandId}`);
 }
 
 export default async function KassePage({
   searchParams,
 }: {
-  searchParams: Promise<{ nachbestellt?: string; gesperrt?: string }>;
+  searchParams: Promise<{ nachbestellt?: string; gesperrt?: string; status?: string; marke?: string }>;
 }) {
-  const { nachbestellt, gesperrt } = await searchParams;
+  const { nachbestellt, gesperrt, status, marke } = await searchParams;
   // SumUp-Abruf darf die Seite nicht killen: ohne Netz/Key trotzdem die
   // bereits gespeicherten Zahlungen zeigen, mit Hinweis.
   let syncFehler: string | null = null;
@@ -66,17 +85,21 @@ export default async function KassePage({
   } catch (e) {
     syncFehler = fehlerText(e);
   }
-  const [zahlungen, marken] = await Promise.all([ladeLetzteZahlungen(), ladeNachbestellMarken()]);
+  const [zahlungen, marken, alleMarken] = await Promise.all([
+    ladeLetzteZahlungen(),
+    ladeNachbestellMarken(),
+    ladeMarkenAmLaden(),
+  ]);
 
-  const meldungId = nachbestellt ?? gesperrt;
-  const meldungMarke = meldungId ? marken.find((m) => m.brand_id === meldungId) : undefined;
-  const meldung = meldungId
-    ? {
-        art: (nachbestellt ? "ok" : "gesperrt") as "ok" | "gesperrt",
-        brandName: meldungMarke?.brand_name ?? "Marke",
-        email: nachbestellt ? await ladeNachschubEmail(meldungId) : null,
-      }
-    : null;
+  const markenName = (id: string) => alleMarken.find((m) => m.brand_id === id)?.brand_name ?? "Marke";
+  let meldung: NachbestellMeldung | null = null;
+  if (nachbestellt) {
+    meldung = { art: "ok", brandName: markenName(nachbestellt), email: await ladeNachschubEmail(nachbestellt) };
+  } else if (gesperrt) {
+    meldung = { art: "gesperrt", brandName: markenName(gesperrt) };
+  } else if (status && marke) {
+    meldung = { art: "status", brandName: markenName(marke), status };
+  }
 
   return (
     <PageShell
@@ -85,7 +108,13 @@ export default async function KassePage({
       lead="Erst in der SumUp-App kassieren, dann hier die Zahlung antippen und ergänzen."
     >
       <KasseClient zahlungen={zahlungen} syncFehler={syncFehler} speichernAction={umfrageSpeichern} />
-      <NachbestellPanel marken={marken} meldung={meldung} ausloesenAction={nachbestellenMarke} />
+      <NachbestellPanel
+        marken={marken}
+        alleMarken={alleMarken}
+        meldung={meldung}
+        ausloesenAction={nachbestellenMarke}
+        statusAction={standMelden}
+      />
     </PageShell>
   );
 }
