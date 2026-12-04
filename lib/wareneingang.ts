@@ -46,16 +46,6 @@ export interface SendungInput {
   artikel: ArtikelZeile[];
 }
 
-export interface NachbestellungInput {
-  charge_id: string;
-  brand_id: string | null;
-  ean: string;
-  artikel_name: string | null;
-  menge_angefragt: number | null;
-  nachschub_email: string | null;
-  ausgeloest_von: string;
-}
-
 function generiereChargeCode(standortId: string): string {
   const datum = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const zufall = Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -132,21 +122,4 @@ export async function ladeNachschubEmail(brandId: string): Promise<string | null
     .maybeSingle();
   if (error || !data) return null;
   return data.nachschub_email as string | null;
-}
-
-export async function nachbestellungAusloesen(input: NachbestellungInput): Promise<void> {
-  const { error } = await getSupabaseAdmin().from("wareneingang_nachbestellungen").insert(input);
-  if (error) throw error;
-}
-
-// Verhindert doppelte Nachbestellungen: gesperrt, solange seit der letzten
-// Ausloesung fuer diese ean/standort_id weder Ware eingegangen ist noch
-// 3 Werktage vergangen sind (siehe nachbestellung_gesperrt()-Funktion in Supabase).
-export async function pruefeNachbestellungGesperrt(ean: string, standortId: string): Promise<boolean> {
-  const { data, error } = await getSupabaseAdmin().rpc("nachbestellung_gesperrt", {
-    p_ean: ean,
-    p_standort_id: standortId,
-  });
-  if (error) throw error;
-  return Boolean(data);
 }
