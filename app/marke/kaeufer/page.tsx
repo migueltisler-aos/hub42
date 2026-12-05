@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Käufer" };
 export const dynamic = "force-dynamic";
 
 const TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const GESCHLECHT: Record<string, string> = { w: "Frauen", m: "Männer", d: "Divers" };
+const GESCHLECHT: Record<string, string> = { w: "Frauen", m: "Männer", d: "Divers", paar: "Paare" };
 
 export default async function MarkeKaeufer() {
   const m = await requireMarke();

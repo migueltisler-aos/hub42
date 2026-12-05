@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { ActionFn } from "@/lib/action-state";
-import { ALTERSGRUPPEN, GESCHLECHTER, type KassenZahlung } from "@/lib/sumup-model";
+import { ALTERSGRUPPEN, ERFAHREN, GESCHLECHTER, type KassenZahlung } from "@/lib/sumup-model";
 import { Flash, SubmitButton } from "../_components/ui/form";
 import { useAutoRefresh } from "../_components/useAutoRefresh";
 
@@ -125,12 +125,14 @@ function UmfrageFormular({
 }) {
   const [geschlecht, setGeschlecht] = useState(zahlung.umfrage?.geschlecht ?? "");
   const [alter, setAlter] = useState(zahlung.umfrage?.alter_gruppe ?? "");
+  const [erfahren, setErfahren] = useState(zahlung.umfrage?.erfahren ?? "");
 
   return (
     <form action={formAction} className="bg-green-mid/25 border hairline rounded-sm px-4 py-4 space-y-4">
       <input type="hidden" name="transaktion_id" value={zahlung.id} />
       <input type="hidden" name="geschlecht" value={geschlecht} />
       <input type="hidden" name="alter_gruppe" value={alter} />
+      <input type="hidden" name="erfahren" value={erfahren} />
 
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
@@ -143,7 +145,7 @@ function UmfrageFormular({
       </div>
 
       <Frage titel="Geschlecht">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {GESCHLECHTER.map((g) => (
             <Wahl key={g.value} aktiv={geschlecht === g.value} onClick={() => setGeschlecht(geschlecht === g.value ? "" : g.value)}>
               {g.label}
@@ -157,6 +159,16 @@ function UmfrageFormular({
           {ALTERSGRUPPEN.map((a) => (
             <Wahl key={a} aktiv={alter === a} onClick={() => setAlter(alter === a ? "" : a)}>
               {a}
+            </Wahl>
+          ))}
+        </div>
+      </Frage>
+
+      <Frage titel="Wie von uns erfahren?">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {ERFAHREN.map((q) => (
+            <Wahl key={q} aktiv={erfahren === q} onClick={() => setErfahren(erfahren === q ? "" : q)}>
+              {q}
             </Wahl>
           ))}
         </div>

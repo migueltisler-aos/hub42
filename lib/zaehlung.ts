@@ -21,18 +21,76 @@ function heuteBeginn(): string {
 export interface MarkeImRegal {
   id: string;
   name: string;
+  /** Warengruppe aus der Zusage (Food, Drinks, Beauty …), sonst null. */
+  klasse: string | null;
+  /** Nicht zum Essen oder Trinken: Zähler fragt nach Test statt Kosten. */
+  nonFood: boolean;
+  regal: number | null;
+  boden: number | null;
 }
 
-/** Marken mit mindestens einem Artikel im Kassenstamm dieses Standorts. */
+const NON_FOOD = new Set(["beauty", "drogerie", "lifestyle"]);
+
+/**
+ * Marken mit mindestens einem Artikel im Kassenstamm dieses Standorts, in
+ * Laufweg-Reihenfolge: Regal aufsteigend (links nach rechts), je Regal Boden
+ * aufsteigend (oben nach unten). Marken ohne Regalplatz kommen alphabetisch
+ * ans Ende.
+ */
 export async function markenImRegal(): Promise<MarkeImRegal[]> {
   const db = getSupabaseAdmin();
   const { data, error } = await db.from("kasse_artikelstamm").select("brand_id").eq("standort_id", KASSE_STANDORT).not("brand_id", "is", null);
   if (error) throw error;
   const ids = [...new Set((data ?? []).map((d) => d.brand_id as string))];
   if (!ids.length) return [];
-  const { data: marken, error: e2 } = await db.from("pipeline_brands").select("id, name").in("id", ids);
-  if (e2) throw e2;
-  return (marken ?? []).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const [marken, zusagen, plaetze] = await Promise.all([
+    db.from("pipeline_brands").select("id, name").in("id", ids),
+    db.from("crm_zusagen").select("brand_id, klasse").eq("standort_id", KASSE_STANDORT).neq("status", "storniert").in("brand_id", ids),
+    db.from("laden_regalplatz").select("brand_id, regal, boden").eq("standort_id", KASSE_STANDORT),
+  ]);
+  if (marken.error) throw marken.error;
+  if (zusagen.error) throw zusagen.error;
+  if (plaetze.error) throw plaetze.error;
+
+  const klasse = new Map((zusagen.data ?? []).filter((z) => z.klasse).map((z) => [z.brand_id as string, z.klasse as string]));
+  const platz = new Map((plaetze.data ?? []).map((p) => [p.brand_id as string, p as { regal: number; boden: number }]));
+
+  return (marken.data ?? [])
+    .map((m) => {
+      const k = klasse.get(m.id) ?? null;
+      const p = platz.get(m.id);
+      return {
+        id: m.id as string,
+        name: m.name as string,
+        klasse: k,
+        nonFood: k ? NON_FOOD.has(k.toLowerCase()) : false,
+        regal: p?.regal ?? null,
+        boden: p?.boden ?? null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.regal == null || b.regal == null) {
+        if (a.regal != null) return -1;
+        if (b.regal != null) return 1;
+        return a.name.localeCompare(b.name, "de");
+      }
+      return a.regal - b.regal || (a.boden ?? 0) - (b.boden ?? 0) || a.name.localeCompare(b.name, "de");
+    });
+}
+
+/** Setzt oder löscht (regal = null) den Regalplatz einer Marke im Laden. */
+export async function setzeRegalplatz(brandId: string, regal: number | null, boden: number | null, von: string): Promise<void> {
+  const db = getSupabaseAdmin();
+  if (regal == null || boden == null) {
+    const { error } = await db.from("laden_regalplatz").delete().eq("standort_id", KASSE_STANDORT).eq("brand_id", brandId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db.from("laden_regalplatz").upsert(
+    { standort_id: KASSE_STANDORT, brand_id: brandId, regal, boden, geaendert_von: von, geaendert_am: new Date().toISOString() },
+    { onConflict: "standort_id,brand_id" },
+  );
+  if (error) throw error;
 }
 
 export interface HeuteStand {
