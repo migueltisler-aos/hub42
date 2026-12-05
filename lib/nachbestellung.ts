@@ -31,7 +31,32 @@ export interface NachbestellMarke {
   menge_summe: number | null;
   gesperrt: boolean;
   empfohlen: boolean;
+  artikel_oos: number;
+  /** Laufende Nachbestellung: Kontaktiert oder Unterwegs, sonst null. */
+  status: NachbestellStatus | null;
+  hinweis: string | null;
+  status_seit: string | null;
   zeilen: NachbestellArtikel[];
+}
+
+export const NACHBESTELL_STATUS = ["Kontaktiert", "Unterwegs"] as const;
+export type NachbestellStatus = (typeof NACHBESTELL_STATUS)[number] | "Angefragt";
+
+export interface MarkeAmLaden {
+  brand_id: string;
+  standort_id: string;
+  brand_name: string;
+}
+
+/** Alle Marken mit Artikeln an einem Laden, für die Auswahl „Stand melden“. */
+export async function ladeMarkenAmLaden(): Promise<MarkeAmLaden[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("nachbestellung_marken")
+    .select("brand_id, standort_id, brand_name")
+    .order("standort_id")
+    .order("brand_name");
+  if (error) throw error;
+  return (data ?? []) as MarkeAmLaden[];
 }
 
 /** Marken, die nachbestellt werden sollten oder deren Nachbestellung läuft. */
@@ -72,6 +97,8 @@ export async function nachbestellungMarkeAusloesen(
   standortId: string,
   mengen: Map<string, number | null>,
   ausgeloestVon: string,
+  hinweis: string | null = null,
+  status: (typeof NACHBESTELL_STATUS)[number] = "Kontaktiert",
 ): Promise<boolean> {
   const sb = getSupabaseAdmin();
   const { data: gesperrt, error: sperrError } = await sb.rpc("nachbestellung_marke_gesperrt", {
@@ -101,8 +128,47 @@ export async function nachbestellungMarkeAusloesen(
     menge_angefragt: mengen.has(a.ean) ? mengen.get(a.ean)! : (a.menge_vorschlag as number | null),
     nachschub_email: nachschubEmail,
     ausgeloest_von: ausgeloestVon,
+    status,
+    hinweis,
   }));
   const { error: insertError } = await sb.from("wareneingang_nachbestellungen").insert(zeilen);
   if (insertError) throw insertError;
   return true;
+}
+
+/**
+ * Setzt den Stand einer Marke am Laden: Kontaktiert oder Unterwegs. Läuft
+ * schon eine Nachbestellung, wechselt deren Status (der Hinweis bleibt, wenn
+ * kein neuer kommt). Sonst wird eine neue Nachbestellung mit diesem Status
+ * angelegt, mit Mengenvorschlag je Artikel.
+ */
+export async function nachbestellStatusSetzen(
+  brandId: string,
+  standortId: string,
+  status: (typeof NACHBESTELL_STATUS)[number],
+  hinweis: string | null,
+  von: string,
+): Promise<void> {
+  const sb = getSupabaseAdmin();
+  const { data: laufend, error } = await sb.rpc("nachbestellung_marke_laufend", {
+    p_brand_id: brandId,
+    p_standort_id: standortId,
+  });
+  if (error) throw error;
+  const lauf = (laufend as { ausgeloest_am: string }[] | null)?.[0];
+
+  if (!lauf) {
+    await nachbestellungMarkeAusloesen(brandId, standortId, new Map(), von, hinweis, status);
+    return;
+  }
+
+  const aenderung: Record<string, unknown> = { status, status_seit: new Date().toISOString() };
+  if (hinweis) aenderung.hinweis = hinweis;
+  const { error: updateError } = await sb
+    .from("wareneingang_nachbestellungen")
+    .update(aenderung)
+    .eq("brand_id", brandId)
+    .eq("standort_id", standortId)
+    .eq("ausgeloest_am", lauf.ausgeloest_am);
+  if (updateError) throw updateError;
 }
