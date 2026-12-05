@@ -48,7 +48,21 @@ export const GESCHLECHTER = [
   { value: "w", label: "weiblich" },
   { value: "m", label: "männlich" },
   { value: "d", label: "divers" },
+  { value: "paar", label: "Ehepaar/Paar" },
 ] as const;
+
+/** Wie die Kundschaft vom Laden erfahren hat (Wunsch Oli, 04.12.2026). */
+export const ERFAHREN = [
+  "Zeitung",
+  "Mundpropaganda",
+  "Vorbeigelaufen",
+  "Instagram",
+  "Facebook",
+  "TikTok",
+  "Radio",
+  "Sonstiges",
+] as const;
+export type Erfahren = (typeof ERFAHREN)[number];
 
 export const ALTERSGRUPPEN = ["<20", "20-29", "30-39", "40-49", "50-59", "60+"] as const;
 
@@ -87,7 +101,7 @@ export interface GespeicherteZahlung extends SumUpZahlung {
 }
 
 export interface KassenZahlung extends GespeicherteZahlung {
-  umfrage: { geschlecht: string | null; alter_gruppe: string | null } | null;
+  umfrage: { geschlecht: string | null; alter_gruppe: string | null; erfahren: string | null } | null;
 }
 
 export interface ArtikelRef {

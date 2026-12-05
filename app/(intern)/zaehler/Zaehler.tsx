@@ -20,9 +20,9 @@ export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; sta
       return { ...s, jeMarke: { ...s.jeMarke, [brandId!]: neu } };
     });
 
-  const tippe = (art: ZaehlArt, brandId: string | null, name: string) => {
+  const tippe = (art: ZaehlArt, brandId: string | null, name: string, nonFood = false) => {
     aendere(art, brandId, +1);
-    setMeldung(`+1 ${art === "besucher" ? "Besucher" : `${name}: ${art === "regal" ? "am Regal" : "gekostet"}`}`);
+    setMeldung(`+1 ${art === "besucher" ? "Besucher" : `${name}: ${art === "regal" ? "am Regal" : nonFood ? "getestet" : "gekostet"}`}`);
     if (navigator.vibrate) navigator.vibrate(15);
     startTransition(async () => {
       const r = await zaehlAktion(art, brandId);
@@ -80,8 +80,8 @@ export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; sta
                   <button type="button" onClick={() => tippe("regal", m.id, m.name)} className={`${knopf} border border-stone text-cream`}>
                     Am Regal +1 <span className="block font-mono font-normal text-xs text-stone">{s.regal}</span>
                   </button>
-                  <button type="button" onClick={() => tippe("gekostet", m.id, m.name)} className={`${knopf} bg-cream/90 text-green-dark`}>
-                    Gekostet +1 <span className="block font-mono font-normal text-xs">{s.gekostet}</span>
+                  <button type="button" onClick={() => tippe("gekostet", m.id, m.name, m.nonFood)} className={`${knopf} bg-cream/90 text-green-dark`}>
+                    {m.nonFood ? "Getestet +1" : "Gekostet +1"} <span className="block font-mono font-normal text-xs">{s.gekostet}</span>
                   </button>
                 </div>
               </li>
@@ -89,7 +89,7 @@ export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; sta
           })}
         </ul>
         <p className="text-stone text-xs mt-4">
-          „Am Regal“: jemand bleibt stehen und schaut sich die Marke an. „Gekostet“: jemand probiert. Gekauft zählt die Kasse.
+          „Am Regal“: jemand bleibt stehen und schaut sich die Marke an. „Gekostet“: jemand probiert. Bei Marken, die man nicht isst oder trinkt, heißt der Knopf „Getestet“: Riechprobe oder auf der Haut. Gekauft zählt die Kasse.
         </p>
       </div>
 

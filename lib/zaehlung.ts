@@ -21,18 +21,41 @@ function heuteBeginn(): string {
 export interface MarkeImRegal {
   id: string;
   name: string;
+  /** Warengruppe aus der Zusage (Food, Drinks, Beauty …), sonst null. */
+  klasse: string | null;
+  /** Nicht zum Essen oder Trinken: Zähler fragt nach Test statt Kosten. */
+  nonFood: boolean;
 }
 
-/** Marken mit mindestens einem Artikel im Kassenstamm dieses Standorts. */
+const NON_FOOD = new Set(["beauty", "drogerie", "lifestyle"]);
+
+/** Marken mit mindestens einem Artikel im Kassenstamm dieses Standorts, mit Warengruppe aus der Zusage. */
 export async function markenImRegal(): Promise<MarkeImRegal[]> {
   const db = getSupabaseAdmin();
   const { data, error } = await db.from("kasse_artikelstamm").select("brand_id").eq("standort_id", KASSE_STANDORT).not("brand_id", "is", null);
   if (error) throw error;
   const ids = [...new Set((data ?? []).map((d) => d.brand_id as string))];
   if (!ids.length) return [];
-  const { data: marken, error: e2 } = await db.from("pipeline_brands").select("id, name").in("id", ids);
-  if (e2) throw e2;
-  return (marken ?? []).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const [marken, zusagen] = await Promise.all([
+    db.from("pipeline_brands").select("id, name").in("id", ids),
+    db.from("crm_zusagen").select("brand_id, klasse").eq("standort_id", KASSE_STANDORT).neq("status", "storniert").in("brand_id", ids),
+  ]);
+  if (marken.error) throw marken.error;
+  if (zusagen.error) throw zusagen.error;
+
+  const klasse = new Map((zusagen.data ?? []).filter((z) => z.klasse).map((z) => [z.brand_id as string, z.klasse as string]));
+
+  return (marken.data ?? [])
+    .map((m) => {
+      const k = klasse.get(m.id) ?? null;
+      return {
+        id: m.id as string,
+        name: m.name as string,
+        klasse: k,
+        nonFood: k ? NON_FOOD.has(k.toLowerCase()) : false,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 export interface HeuteStand {

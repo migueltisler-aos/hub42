@@ -15,6 +15,7 @@ import {
   ordneZu,
   type Altersgruppe,
   type ArtikelRef,
+  type Erfahren,
   type GespeicherteZahlung,
   type Geschlecht,
   type KassenZahlung,
@@ -195,19 +196,19 @@ export async function ladeLetzteZahlungen(anzahl = 15): Promise<KassenZahlung[]>
 
   const { data: umfragen, error: e } = await db
     .from("kasse_beobachtungen")
-    .select("sumup_transaktion_id, geschlecht, alter_gruppe")
+    .select("sumup_transaktion_id, geschlecht, alter_gruppe, erfahren")
     .in("sumup_transaktion_id", zahlungen.map((z) => z.id));
   if (e) throw e;
   const nachId = new Map((umfragen ?? []).map((u) => [u.sumup_transaktion_id, u]));
   return zahlungen.map((z) => {
     const u = nachId.get(z.id);
-    return { ...z, umfrage: u ? { geschlecht: u.geschlecht, alter_gruppe: u.alter_gruppe } : null };
+    return { ...z, umfrage: u ? { geschlecht: u.geschlecht, alter_gruppe: u.alter_gruppe, erfahren: u.erfahren } : null };
   });
 }
 
 export async function speichereUmfrage(
   transaktionId: string,
-  werte: { geschlecht: Geschlecht | null; alter_gruppe: Altersgruppe | null }
+  werte: { geschlecht: Geschlecht | null; alter_gruppe: Altersgruppe | null; erfahren: Erfahren | null }
 ) {
   const db = getSupabaseAdmin();
   const { data: z, error } = await db
