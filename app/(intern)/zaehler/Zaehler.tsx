@@ -4,25 +4,9 @@
 // (optimistisch); scheitert das Speichern, wird zurückgedreht und gemeldet.
 import { useState, useTransition } from "react";
 import type { HeuteStand, MarkeImRegal, ZaehlArt } from "@/lib/zaehlung";
-import { regalplatzAktion, rueckgaengigAktion, zaehlAktion } from "./actions";
+import { rueckgaengigAktion, zaehlAktion } from "./actions";
 
-const reihenfolge = (a: MarkeImRegal, b: MarkeImRegal) => {
-  if (a.regal == null || b.regal == null) {
-    if (a.regal != null) return -1;
-    if (b.regal != null) return 1;
-    return a.name.localeCompare(b.name, "de");
-  }
-  return a.regal - b.regal || (a.boden ?? 0) - (b.boden ?? 0) || a.name.localeCompare(b.name, "de");
-};
-
-const zahl = (v: FormDataEntryValue | null) => {
-  const t = String(v ?? "").trim();
-  return t === "" ? null : Number(t);
-};
-
-export default function Zaehler({ marken: startMarken, start }: { marken: MarkeImRegal[]; start: HeuteStand }) {
-  const [marken, setMarken] = useState(startMarken);
-  const [bearbeiten, setBearbeiten] = useState(false);
+export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; start: HeuteStand }) {
   const [stand, setStand] = useState(start);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [suche, setSuche] = useState("");
@@ -35,17 +19,6 @@ export default function Zaehler({ marken: startMarken, start }: { marken: MarkeI
       const neu = { ...m, [art]: Math.max(0, m[art as "regal" | "gekostet"] + d) };
       return { ...s, jeMarke: { ...s.jeMarke, [brandId!]: neu } };
     });
-
-  const speichereRegalplatz = (m: MarkeImRegal, fd: FormData) => {
-    const regal = zahl(fd.get("regal"));
-    const boden = zahl(fd.get("boden"));
-    startTransition(async () => {
-      const r = await regalplatzAktion(m.id, regal, boden);
-      if (!r.ok) return setMeldung(`Nicht gespeichert: ${r.meldung}`);
-      setMarken((alt) => alt.map((x) => (x.id === m.id ? { ...x, regal, boden } : x)).sort(reihenfolge));
-      setMeldung(regal == null ? `${m.name}: Regalplatz gelöscht` : `${m.name}: Regal ${regal}, Boden ${boden}`);
-    });
-  };
 
   const tippe = (art: ZaehlArt, brandId: string | null, name: string, nonFood = false) => {
     aendere(art, brandId, +1);
@@ -86,81 +59,23 @@ export default function Zaehler({ marken: startMarken, start }: { marken: MarkeI
         </button>
         <p className="text-stone text-xs mt-2">Jede Person, die den Laden betritt. Gruppen: je Person einmal tippen.</p>
 
-        <div className="mt-6 mb-3 flex gap-2">
+        <div className="mt-6 mb-3">
           <label htmlFor="marke-suche" className="sr-only">Marke suchen</label>
           <input
             id="marke-suche"
             value={suche}
             onChange={(e) => setSuche(e.target.value)}
             placeholder="Marke suchen …"
-            className="flex-1 min-h-11 bg-green-dark/70 border border-stone-dark text-cream text-sm px-3 py-2 focus:outline-none focus:border-bronze"
+            className="w-full min-h-11 bg-green-dark/70 border border-stone-dark text-cream text-sm px-3 py-2 focus:outline-none focus:border-bronze"
           />
-          <button
-            type="button"
-            onClick={() => setBearbeiten((b) => !b)}
-            aria-pressed={bearbeiten}
-            className={`min-h-11 px-3 border text-xs ${bearbeiten ? "border-bronze text-bronze" : "border-stone-dark text-stone"}`}
-          >
-            {bearbeiten ? "Fertig" : "Regalplätze"}
-          </button>
         </div>
-        {bearbeiten && (
-          <p className="text-stone text-xs mb-3">
-            Regal von links nach rechts zählen, Boden von oben nach unten. Leer lassen und speichern löscht den Platz.
-          </p>
-        )}
 
         <ul className="grid gap-2">
-          {liste.map((m, i) => {
+          {liste.map((m) => {
             const s = stand.jeMarke[m.id] ?? { regal: 0, gekostet: 0 };
-            const neuesRegal = !suche && m.regal != null && m.regal !== liste[i - 1]?.regal;
-            const ohnePlatzStart = !suche && m.regal == null && (i === 0 || liste[i - 1]?.regal != null);
             return (
               <li key={m.id} className="border border-stone-dark bg-green-mid/30 p-3">
-                {(neuesRegal || ohnePlatzStart) && (
-                  <p className="text-bronze text-[10px] font-mono uppercase tracking-[0.25em] mb-2">
-                    {m.regal != null ? `Regal ${m.regal}` : "Ohne Regalplatz"}
-                  </p>
-                )}
-                <div className="flex items-baseline justify-between gap-2 mb-2">
-                  <span className="text-cream font-semibold">{m.name}</span>
-                  {m.regal != null && (
-                    <span className="text-stone text-xs font-mono">
-                      R{m.regal} · B{m.boden}
-                    </span>
-                  )}
-                </div>
-                {bearbeiten ? (
-                  <form action={(fd) => speichereRegalplatz(m, fd)} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-                    <label className="text-stone text-xs">
-                      Regal
-                      <input
-                        name="regal"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={50}
-                        defaultValue={m.regal ?? ""}
-                        className="mt-1 w-full min-h-11 bg-green-dark border border-stone-dark text-cream px-2 font-mono"
-                      />
-                    </label>
-                    <label className="text-stone text-xs">
-                      Boden
-                      <input
-                        name="boden"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={20}
-                        defaultValue={m.boden ?? ""}
-                        className="mt-1 w-full min-h-11 bg-green-dark border border-stone-dark text-cream px-2 font-mono"
-                      />
-                    </label>
-                    <button type="submit" className="min-h-11 px-3 bg-bronze text-green-dark text-sm font-semibold">
-                      Speichern
-                    </button>
-                  </form>
-                ) : (
+                <div className="text-cream font-semibold mb-2">{m.name}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => tippe("regal", m.id, m.name)} className={`${knopf} border border-stone text-cream`}>
                     Am Regal +1 <span className="block font-mono font-normal text-xs text-stone">{s.regal}</span>
@@ -169,7 +84,6 @@ export default function Zaehler({ marken: startMarken, start }: { marken: MarkeI
                     {m.nonFood ? "Getestet +1" : "Gekostet +1"} <span className="block font-mono font-normal text-xs">{s.gekostet}</span>
                   </button>
                 </div>
-                )}
               </li>
             );
           })}

@@ -1,8 +1,9 @@
 -- Wuensche aus dem Team (Oli, 04.12.2026)
 --
 -- Kasse-Umfrage: "Wie von uns erfahren" als eigene Frage.
--- Zaehler: Regalplatz je Marke und Laden, damit die Liste dem Laufweg folgt
--- (Regal von links nach rechts, je Regal Boden von oben nach unten).
+-- laden_regalplatz: angelegt fuer einen Laufweg im Zaehler, der vor dem Merge
+-- wieder entfernt wurde (05.12.2026). Die Tabelle ist leer und wird vom Code
+-- nicht gelesen; sie bleibt, weil sie schon angewendet war.
 
 alter table kasse_beobachtungen add column if not exists erfahren text;
 
