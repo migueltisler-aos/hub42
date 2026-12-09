@@ -4,10 +4,19 @@
 // (optimistisch); scheitert das Speichern, wird zurückgedreht und gemeldet.
 import { useState, useTransition } from "react";
 import type { HeuteStand, MarkeImRegal, ZaehlArt } from "@/lib/zaehlung";
+import { useAutoRefresh } from "../_components/useAutoRefresh";
 import { rueckgaengigAktion, zaehlAktion } from "./actions";
+import TuerKachel from "./TuerKachel";
 
 export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; start: HeuteStand }) {
   const [stand, setStand] = useState(start);
+  // Die Tür zählt laufend mit: alle 30 s neu laden, und der Stand folgt den Props.
+  useAutoRefresh(30_000);
+  const [letzterStart, setLetzterStart] = useState(start);
+  if (start !== letzterStart) {
+    setLetzterStart(start);
+    setStand(start);
+  }
   const [meldung, setMeldung] = useState<string | null>(null);
   const [suche, setSuche] = useState("");
   const [, startTransition] = useTransition();
@@ -57,7 +66,9 @@ export default function Zaehler({ marken, start }: { marken: MarkeImRegal[]; sta
           Besucher +1
           <span className="block text-sm font-mono font-normal mt-1">heute {stand.besucher}</span>
         </button>
-        <p className="text-stone text-xs mt-2">Jede Person, die den Laden betritt. Gruppen: je Person einmal tippen.</p>
+        <p className="text-stone text-xs mt-2">Tür und Hand zusammen. Gruppen: je Person einmal tippen.</p>
+
+        <TuerKachel tuer={stand.tuer} besucherGesamt={stand.besucher} />
 
         <div className="mt-6 mb-3">
           <label htmlFor="marke-suche" className="sr-only">Marke suchen</label>

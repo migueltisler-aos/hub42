@@ -58,21 +58,46 @@ export async function markenImRegal(): Promise<MarkeImRegal[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
-export interface HeuteStand {
-  besucher: number;
-  jeMarke: Record<string, { regal: number; gekostet: number }>;
+/** Ladenzähler an der Tür (M5 Atom), meldet über laden_tuer_melden. */
+export const TUER_GERAET = "atom-tuer-beeskow";
+
+export interface TuerStand {
+  heute: number; // Besucher von der Tür heute
+  jeStunde: number[]; // 24 Werte, Index = Stunde Berliner Zeit
+  zuletzt: string | null; // letztes Lebenszeichen des Atom (ISO)
 }
 
+export interface HeuteStand {
+  besucher: number; // alle Besucher heute, Tür und Hand
+  jeMarke: Record<string, { regal: number; gekostet: number }>;
+  tuer: TuerStand;
+}
+
+const berlinStunde = (iso: string) =>
+  Number(new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hour12: false })) % 24;
+
 export async function heuteStand(): Promise<HeuteStand> {
-  const { data, error } = await getSupabaseAdmin()
-    .from("laden_zaehlung")
-    .select("art, brand_id")
-    .eq("standort_id", KASSE_STANDORT)
-    .gte("ts", heuteBeginn())
-    .limit(20000);
+  const db = getSupabaseAdmin();
+  const [{ data, error }, { data: geraet }] = await Promise.all([
+    db
+      .from("laden_zaehlung")
+      .select("art, brand_id, ts, gezaehlt_von")
+      .eq("standort_id", KASSE_STANDORT)
+      .gte("ts", heuteBeginn())
+      .limit(20000),
+    db.from("laden_geraete").select("zuletzt").eq("geraet", TUER_GERAET).maybeSingle(),
+  ]);
   if (error) throw error;
-  const stand: HeuteStand = { besucher: 0, jeMarke: {} };
+  const stand: HeuteStand = {
+    besucher: 0,
+    jeMarke: {},
+    tuer: { heute: 0, jeStunde: Array(24).fill(0), zuletzt: geraet?.zuletzt ?? null },
+  };
   for (const z of data ?? []) {
+    if (z.art === "besucher" && z.gezaehlt_von === TUER_GERAET) {
+      stand.tuer.heute++;
+      stand.tuer.jeStunde[berlinStunde(z.ts)]++;
+    }
     if (z.art === "besucher") stand.besucher++;
     else if (z.brand_id) {
       const m = (stand.jeMarke[z.brand_id] ??= { regal: 0, gekostet: 0 });
