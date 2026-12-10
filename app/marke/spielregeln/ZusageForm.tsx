@@ -6,6 +6,7 @@ import {
   ALEXA_ANLAGE,
   ALEXA_ZUSTIMMUNG_TEXT,
   STUFE_VORAUSWAHL,
+  PRODUKT_REGEL,
   STUFEN,
   gebuehrText,
   stufe as stufeVon,
@@ -96,6 +97,7 @@ export default function ZusageForm({
             </div>
           )}
         </fieldset>
+        <p className="mp-leise" style={{ fontSize: 13 }}>{PRODUKT_REGEL}</p>
         {f.stufe && <small className="mp-fehler">{f.stufe}</small>}
       </section>
 
