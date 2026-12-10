@@ -177,3 +177,12 @@
   .sr { font-size: 11pt; gap: 12px; }
   .sr a { color: inherit; text-decoration: none; }
 }
+
+/* Onboarding-Checkliste Alexa (Startseite) */
+.mp .mp-checkliste { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.mp .mp-checkliste li { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--linie-fest); background: var(--papier); }
+.mp .mp-checkliste li[aria-current="step"] { border-color: var(--tinte); box-shadow: inset 4px 0 0 var(--licht); }
+.mp .mp-checkliste__nr { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--tinte); font-family: var(--f-mono); font-size: 12px; }
+.mp .mp-checkliste li[data-erledigt="true"] .mp-checkliste__nr { background: var(--licht); }
+.mp .mp-checkliste li[data-erledigt="true"] { color: var(--tinte-leise); }
+@media (max-width: 640px) { .mp .mp-checkliste li { grid-template-columns: 32px 1fr; } .mp .mp-checkliste li > :last-child { grid-column: 2; } }
