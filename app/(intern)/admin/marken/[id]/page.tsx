@@ -174,6 +174,9 @@ export default async function MarkeIntern({
                 : "Alexa noch nicht angenommen."}{" "}
               Braucht supabase/startup_lane_alexa_migration.sql.
             </p>
+            <p className="text-stone text-xs mt-1">
+              Auswertungsmails StartUp als Vorschau, ohne Versand: <a className="underline" href={`/admin/marken/${id}/auswertung`}>Woche und Monat</a>
+            </p>
           </div>
           <button className={knopf2}>Vereinbarung setzen</button>
         </form>
