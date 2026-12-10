@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getSupabaseMarke } from "@/lib/supabase-marke";
 import { BRAND_COOKIE, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
-import { ALEXA_VERSION, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
+import { ALEXA_VERSION, rechnungsBetrag, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
 import {
   eanGueltig,
   GUTSCHRIFT_ZUSTIMMUNG_VERSION,
@@ -269,7 +269,7 @@ export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormDat
   const gewaehlt = stufeVon(s(fd, "stufe"));
   const felder: Record<string, string> = {};
   if (!gewaehlt || !gewaehlt.waehlbar) felder.stufe = "Bitte Stufe 01 oder Stufe 02 wählen.";
-  if (fd.get("zustimmung") !== "on") felder.zustimmung = "Bitte die Spielregeln lesen und annehmen.";
+  if (fd.get("zustimmung") !== "on") felder.zustimmung = "Bitte den Vertrag lesen und den Haken setzen.";
   // Wechsel nur nach oben (Spielregel 7), solange die Fassung dieselbe ist
   const bisher = alt?.vereinbarung_version === ALEXA_VERSION ? alt?.vereinbarung_stufe ?? null : null;
   if (gewaehlt && bisher && gewaehlt.id < bisher) felder.stufe = `Du hast Stufe ${bisher} angenommen. Wechseln geht nur in eine höhere Stufe.`;
@@ -277,7 +277,7 @@ export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormDat
     return { ok: false, meldung: "Noch nicht angenommen.", felder, werte: { stufe: s(fd, "stufe") ?? "" }, stamp: Date.now() };
   }
   if (gewaehlt!.id === bisher) {
-    return { ok: true, meldung: `Stufe ${bisher} ist bereits angenommen.`, stamp: Date.now() };
+    return { ok: true, meldung: `Stufe ${bisher} ist bereits zugesagt.`, stamp: Date.now() };
   }
 
   const jetzt = new Date().toISOString();
@@ -311,11 +311,16 @@ export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormDat
     );
   if (error) return { ok: false, meldung: `Nicht gespeichert: ${error.message}`, stamp: Date.now() };
 
+  const betrag = rechnungsBetrag(gewaehlt!, stufeVon(bisher));
   await teamBenachrichtigen(
-    `Marken-Portal: ${m.brandName} hat die Partnervereinbarung Alexa angenommen, Stufe ${gewaehlt!.id} ${gewaehlt!.name}${bisher ? ` (Wechsel von ${bisher})` : ""}.`
+    `Marken-Portal: ${m.brandName} hat die Partnervereinbarung Alexa angenommen, Stufe ${gewaehlt!.id} ${gewaehlt!.name}${bisher ? ` (Wechsel von ${bisher})` : ""}. Rechnung stellen: ${betrag.text}.`
   );
   revalidatePath("/marke", "layout");
-  return { ok: true, meldung: `Angenommen: Stufe ${gewaehlt!.id} ${gewaehlt!.name}.`, stamp: Date.now() };
+  return {
+    ok: true,
+    meldung: `Zugesagt: Stufe ${gewaehlt!.id} ${gewaehlt!.name}. Die Rechnung über ${betrag.text} kommt per Mail, du überweist vorab.`,
+    stamp: Date.now(),
+  };
 }
 
 // ── Lieferung anmelden ──────────────────────────────────────────────────────
