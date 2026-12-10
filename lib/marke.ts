@@ -6,7 +6,6 @@
 // EANs dieser Marke.
 import "server-only";
 
-import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getSupabaseAdmin } from "./supabase-admin";
 import { getSupabaseMarke } from "./supabase-marke";
@@ -119,7 +118,12 @@ export async function aktuelleMarke(): Promise<MarkeSession | null> {
 
 export async function requireMarke(): Promise<MarkeSession> {
   const m = await aktuelleMarke();
-  if (!m) redirect("/marke/login");
+  if (!m) {
+    // Erst hier geladen: so bleibt lib/marke.ts auch außerhalb von Next importierbar
+    // (scripts/auswertung-vorschau.ts), next/navigation zieht sonst den Client-Router mit.
+    const { redirect } = await import("next/navigation");
+    return redirect("/marke/login");
+  }
   return m;
 }
 
