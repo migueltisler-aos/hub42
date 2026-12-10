@@ -54,7 +54,8 @@ export default function ZusageForm({
         <h2 id="stufe-titel" className="mp-h2">Deine Stufe</h2>
         <fieldset className="mp-stufen" aria-invalid={f.stufe ? true : undefined}>
           <legend className="sr-only">Stufe wählen</legend>
-          {STUFEN.filter((s) => s.waehlbar).map((s) => (
+          {/* Reihenfolge 01, 02, 03: die empfohlene Stufe 02 steht in der Mitte */}
+          {STUFEN.filter((s) => s.waehlbar).sort((a, b) => a.id.localeCompare(b.id)).map((s) => (
             <label key={s.id} className="mp-stufe">
               <input
                 type="radio"
