@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { aktuelleMarke, ladeArtikelAntraege, ladeKonditionen, vereinbarungFuer } from "@/lib/marke";
+import { aktuelleMarke, ladeArtikelAntraege, ladeKonditionen, ladePipelineAnsprechpartner, vereinbarungFuer } from "@/lib/marke";
+import { ALEXA_NAME } from "@/lib/vereinbarung-alexa";
 import { euro, inCent } from "@/lib/abrechnung-model";
 import {
   FAIR,
@@ -15,7 +16,16 @@ import { datum } from "../format";
 import DruckKnopf from "./DruckKnopf";
 import VereinbarungAlexa from "./VereinbarungAlexa";
 
-export const metadata: Metadata = { title: "Spielregeln" };
+type Suche = { fassung?: string; pruefung?: string };
+
+/** Alexa-Marken lesen überall „Vertrag“, Beeskow-Marken „Spielregeln“. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Suche> }): Promise<Metadata> {
+  const { fassung } = await searchParams;
+  if (fassung === "alexa") return { title: ALEXA_NAME };
+  const m = await aktuelleMarke();
+  const k = m ? await ladeKonditionen(m.brandId) : null;
+  return { title: vereinbarungFuer(k) === "alexa" ? ALEXA_NAME : "Spielregeln" };
+}
 export const dynamic = "force-dynamic";
 
 const LEER = "________________";
@@ -45,15 +55,20 @@ function Absaetze({ text }: { text: Absatz[] }) {
  *
  * Welche Vereinbarung: Marken mit vereinbarung = 'alexa' sehen die Partnervereinbarung
  * Testkaufhaus Alexa mit Stufenwahl, alle anderen unverändert Beeskow.
- * ?fassung=alexa zeigt die Alexa-Fassung als Vorschau (ohne Zusage, wenn sie nicht gilt).
+ * ?fassung=alexa zeigt die Alexa-Fassung als Vorschau, so wie eine Marke sie sieht (ohne Zusage).
+ * ?fassung=alexa&pruefung=1 ist die Prüfansicht fürs BIFI: mit Entwurfskasten, [OFFEN]-Stellen
+ * und der Liste offener Entscheidungen. Sie zeigt nie Daten einer Marke.
  */
-export default async function Spielregeln({ searchParams }: { searchParams: Promise<{ fassung?: string }> }) {
-  const { fassung } = await searchParams;
+export default async function Spielregeln({ searchParams }: { searchParams: Promise<Suche> }) {
+  const { fassung, pruefung } = await searchParams;
   const m = await aktuelleMarke();
   const [k, artikel] = m ? await Promise.all([ladeKonditionen(m.brandId), ladeArtikelAntraege(m.brandId)]) : [null, []];
   const alexaGilt = vereinbarungFuer(k) === "alexa";
+  const pruefansicht = fassung === "alexa" && pruefung === "1";
+  if (pruefansicht) return <VereinbarungAlexa m={null} k={null} ansprechpartner={null} pruefung />;
   if (alexaGilt || fassung === "alexa") {
-    return <VereinbarungAlexa m={alexaGilt ? m : null} k={alexaGilt ? k : null} artikel={alexaGilt ? artikel : []} />;
+    const ap = alexaGilt && m ? await ladePipelineAnsprechpartner(m.brandId) : null;
+    return <VereinbarungAlexa m={alexaGilt ? m : null} k={alexaGilt ? k : null} ansprechpartner={ap} pruefung={false} />;
   }
   const vt = k?.verkaufsteam ?? {};
   const wert = (v: string | null | undefined) => (v && v.trim() ? v : LEER);

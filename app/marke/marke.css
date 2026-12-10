@@ -167,6 +167,22 @@
 .sr-regeln li > p:first-of-type { display: inline; }
 .sr .mp-tabelle th[scope="row"] { width: 34%; white-space: normal; }
 
+/* Vertrag Alexa: Regeln eingeklappt, Stufenwahl als Karten */
+.sr-details > summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.sr-details[open] > summary { margin-bottom: 8px; }
+.mp .mp-stufen { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.mp .mp-stufe { position: relative; display: grid; gap: 6px; align-content: start; padding: 16px 16px 16px 46px; border: 1px solid var(--linie-fest); background: var(--papier); cursor: pointer; }
+.mp .mp-stufe input { position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; margin: 0; }
+.mp .mp-stufe:has(input:checked) { border: 2px solid var(--tinte); box-shadow: inset 0 4px 0 var(--licht); padding: 15px 15px 15px 45px; }
+.mp .mp-stufe:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+.mp .mp-stufe:has(input:focus-visible) { outline: 3px solid var(--licht); outline-offset: 1px; }
+.mp .mp-stufe__kopf { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mp .mp-stufe__name { font-family: var(--f-titel); font-size: 24px; text-transform: uppercase; line-height: 1.05; }
+.mp .mp-stufe__preis { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mp .mp-stufe__preis small { font-weight: 400; }
+.mp .mp-stufe small { font-size: 13px; color: var(--tinte-leise); }
+.mp .mp-stufe--hinweis { cursor: default; border-style: dashed; background: transparent; padding-left: 16px; }
+
 @media print {
   .mp-kopf, .mp-nav, .mp-druck-aus { display: none !important; }
   .mp, .mp-inhalt { background: #fff !important; padding: 0 !important; }
@@ -176,6 +192,7 @@
   .sr-seitenwechsel { break-before: page; }
   .sr { font-size: 11pt; gap: 12px; }
   .sr a { color: inherit; text-decoration: none; }
+  .sr-details > summary { display: none; }
 }
 
 /* Onboarding-Checkliste Alexa (Startseite) */

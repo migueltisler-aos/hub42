@@ -1,26 +1,28 @@
+import Link from "next/link";
 import type { Konditionen, MarkeSession } from "@/lib/marke";
-import type { ArtikelAntrag } from "@/lib/marke";
-import { euro, inCent } from "@/lib/abrechnung-model";
-import { VERKAUFSTEAM_FRAGEN, type Absatz } from "@/lib/spielregeln";
+import type { Absatz } from "@/lib/spielregeln";
 import {
   ALEXA_ANLAGE,
+  ALEXA_ANLAGE_MARKE,
   ALEXA_ENTWURF,
   ALEXA_FAIR,
   ALEXA_FASSUNG,
   ALEXA_OFFEN,
   ALEXA_REGELN,
+  ALEXA_SEITENTITEL,
+  ALEXA_STAND,
   ALEXA_TITEL,
   ALEXA_VERSION,
   ALEXA_VERSPRECHEN,
-  STUFEN,
+  gebuehrText,
   stufe,
-  stufeLabel,
 } from "@/lib/vereinbarung-alexa";
 import { datum } from "../format";
 import DruckKnopf from "./DruckKnopf";
 import ZusageForm from "./ZusageForm";
 
-const LEER = "________________";
+/** Statt leerer Linien: was fehlt, kommt nach der Zusage. */
+const FEHLT = <span className="mp-leise">ergänzt du im nächsten Schritt</span>;
 
 function Absaetze({ text }: { text: Absatz[] }) {
   return (
@@ -41,132 +43,84 @@ function Absaetze({ text }: { text: Absatz[] }) {
 }
 
 /**
- * Partnervereinbarung Testkaufhaus Alexa (Linie StartUp). Mit Marke und Konditionen:
- * Anlage gefüllt, Stufenwahl und Zusage. Ohne (Vorschau ?fassung=alexa): leer zum Lesen.
+ * Der Vertrag Testkaufhaus Alexa (Linie StartUp) als Zusage auf einer Seite:
+ * Versprechen, Stufe, Fair verteilt, Regeln (eingeklappt), deine Angaben, Zustimmung.
+ *
+ * Marken sehen keine internen Vermerke (Entwurf, [OFFEN], Quellen). Die zeigt nur die
+ * Prüfansicht (?fassung=alexa&pruefung=1, ohne Login) fürs BIFI.
  */
 export default function VereinbarungAlexa({
   m,
   k,
-  artikel,
+  ansprechpartner,
+  pruefung,
 }: {
   m: MarkeSession | null;
   k: Konditionen | null;
-  artikel: ArtikelAntrag[];
+  /** Vorbefüllung aus pipeline_brands, falls die Stammdaten noch leer sind. */
+  ansprechpartner: string | null;
+  pruefung: boolean;
 }) {
-  const vt = k?.verkaufsteam ?? {};
-  const wert = (v: string | null | undefined) => (v && v.trim() ? v : LEER);
-  const anschrift = k ? [k.strasse, [k.plz, k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
-  const steuer = k?.ust_idnr ? `USt-ID ${k.ust_idnr}` : k?.steuernummer ? `Steuernummer ${k.steuernummer}` : LEER;
   const aktuell = k?.vereinbarung_version === ALEXA_VERSION && k?.vereinbarung_angenommen_am ? k : null;
   const gewaehlt = stufe(aktuell?.vereinbarung_stufe);
+  const anschrift = k ? [k.strasse, [k.plz, k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
+  const steuer = k?.ust_idnr ? `USt-ID ${k.ust_idnr}` : k?.steuernummer ? `Steuernummer ${k.steuernummer}` : k?.kleinunternehmer ? "Kleinunternehmer" : null;
+  const ap = k?.ansprechpartner?.trim() || ansprechpartner;
+  const mail = k?.rechnungs_email || m?.email || null;
+  const anlage = pruefung ? ALEXA_ANLAGE : ALEXA_ANLAGE_MARKE;
 
-  const anlage: [string, React.ReactNode][] = [
-    ["Marke, Firma, Anschrift", m ? <>{m.brandName}<br />{wert(k?.firma)}<br />{wert(anschrift)}</> : LEER],
-    ["Ansprechperson, E-Mail, Telefon", k ? <>{wert(k.ansprechpartner)}<br />{wert(k.rechnungs_email)}<br />{wert(k.telefon)}</> : LEER],
-    ["USt-ID / Kleinunternehmer", k ? `${steuer}, Kleinunternehmer: ${k.kleinunternehmer ? "ja" : "nein"}` : `${LEER}  Kleinunternehmer ☐ ja ☐ nein`],
-    [
-      "Stufe",
-      gewaehlt ? (
-        stufeLabel(gewaehlt)
-      ) : (
-        <>
-          {STUFEN.map((s) => (
-            <span key={s.id} style={{ display: "block" }}>
-              ☐ {s.id} {s.name}, {s.gebuehr_eur.toLocaleString("de-DE")} €{s.empfohlen ? " (empfohlen)" : ""}
-              {!s.waehlbar ? " (nur nach Absprache)" : ""}
-            </span>
-          ))}
-        </>
-      ),
-    ],
-    [
-      "Produkte mit EAN und Verkaufspreis",
-      artikel.length ? (
-        <ul className="sr-liste">
-          {artikel.map((a) => (
-            <li key={a.id}>
-              {a.artikel_name}
-              {a.ean ? `, EAN ${a.ean}` : ", EAN fehlt"}
-              {a.vk_brutto ? `, ${euro(inCent(Number(a.vk_brutto)))}` : ""}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        LEER
-      ),
-    ],
-    ["Regalstart, Laufzeit", `${ALEXA_ANLAGE.regalstart}, ${gewaehlt ? gewaehlt.laufzeit_text : "3 oder 6 Monate nach Stufe"}`],
-    ["Lieferadresse, spätester Liefertermin", <>{ALEXA_ANLAGE.lieferadresse}<br />{ALEXA_ANLAGE.lieferfrist}</>],
+  const angabenVor: [string, React.ReactNode][] = [
+    ["Marke", m ? m.brandName : FEHLT],
+    ["Firma, Anschrift", k?.firma ? <>{k.firma}{anschrift ? <><br />{anschrift}</> : null}</> : FEHLT],
+    ["Ansprechperson, E-Mail", ap || mail ? <>{ap ?? FEHLT}{mail ? <><br />{mail}</> : null}</> : FEHLT],
+  ];
+  const angabenNach: [string, React.ReactNode][] = [
+    ["USt-ID oder Steuernummer", steuer ?? FEHLT],
+    ["Lieferadresse, spätester Liefertermin", anlage.lieferadresse === anlage.lieferfrist ? anlage.lieferadresse : <>{anlage.lieferadresse}<br />{anlage.lieferfrist}</>],
     [
       "Abrechnung",
-      k?.gutschrift_zustimmung_am ? `☒ Gutschrift von uns, zugestimmt am ${datum(k.gutschrift_zustimmung_am)} ☐ Rechnung von dir` : "☐ Gutschrift von uns ☐ Rechnung von dir",
+      k?.gutschrift_zustimmung_am ? `Gutschrift von uns, zugestimmt am ${datum(k.gutschrift_zustimmung_am)}` : <>Gutschrift von uns oder Rechnung von dir: <span className="mp-leise">wählst du bei der Bankverbindung</span></>,
     ],
+    ...(aktuell && m
+      ? ([["Zusage", `Online zugesagt am ${datum(aktuell.vereinbarung_angenommen_am!)} über das Marken-Portal (${aktuell.vereinbarung_angenommen_email ?? m.email}), Stand ${ALEXA_STAND}. Eine Unterschrift auf Papier ist nicht nötig.`]] as [string, React.ReactNode][])
+      : []),
   ];
 
-  return (
-    <article className="sr">
-      <div className="mp-kopfzeile">
-        <div>
-          <h1 className="mp-h1">{ALEXA_TITEL}</h1>
-          <p className="mp-leise mp-mono">
-            Fassung {ALEXA_FASSUNG}
-            {m ? ` · für ${m.brandName}` : ""}
-          </p>
-        </div>
-        <DruckKnopf />
-      </div>
-
-      {ALEXA_ENTWURF && (
-        <p className="mp-hinweis mp-hinweis--warn">
-          <strong>Entwurf zur Prüfung durch das BIFI.</strong> Diese Fassung ist noch nicht juristisch geprüft. Stellen mit [OFFEN] sind
-          noch nicht entschieden, die Liste steht unten.
-        </p>
-      )}
-
-      {m && k && (
-        <p className={aktuell ? "mp-hinweis" : "mp-hinweis mp-hinweis--warn"}>
-          {aktuell ? (
-            `Angenommen am ${datum(aktuell.vereinbarung_angenommen_am!)}, ${gewaehlt ? stufeLabel(gewaehlt) : ""}.`
-          ) : (
-            <>
-              Noch nicht angenommen. <a href="#zusage" className="mp-druck-aus">Zur Zusage</a>
-            </>
-          )}
-        </p>
-      )}
-
-      <section className="mp-karte">
-        <h2 className="mp-h2">Teil 1: Unser Versprechen</h2>
-        <Absaetze text={ALEXA_VERSPRECHEN} />
-      </section>
-
-      <section className="mp-karte">
-        <h2 className="mp-h2">Fair verteilt</h2>
-        <p>Jede Pflicht hat ein Gegenstück. Das ist der Kern dieser Vereinbarung.</p>
-        <div className="mp-tabelle-rahmen">
-          <table className="mp-tabelle">
-            <thead>
-              <tr>
-                <th>Thema</th>
-                <th>Wir sagen zu</th>
-                <th>Du sagst zu</th>
+  const fair = (
+    <section className="mp-karte" aria-labelledby="fair-titel">
+      <h2 id="fair-titel" className="mp-h2">Fair verteilt</h2>
+      <p>Jede Pflicht hat ein Gegenstück. Das ist der Kern dieses Vertrags.</p>
+      <div className="mp-tabelle-rahmen">
+        <table className="mp-tabelle">
+          <thead>
+            <tr>
+              <th>Thema</th>
+              <th>Wir sagen zu</th>
+              <th>Du sagst zu</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ALEXA_FAIR.map((z) => (
+              <tr key={z.thema}>
+                <td><strong>{z.thema}</strong></td>
+                <td>{z.wir}</td>
+                <td>{z.du}</td>
               </tr>
-            </thead>
-            <tbody>
-              {ALEXA_FAIR.map((z) => (
-                <tr key={z.thema}>
-                  <td><strong>{z.thema}</strong></td>
-                  <td>{z.wir}</td>
-                  <td>{z.du}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 
-      <section className="mp-karte">
-        <h2 className="mp-h2">Teil 2: Die Spielregeln</h2>
+  const regeln = (
+    <section className="mp-karte" aria-labelledby="regeln-titel">
+      <div className="mp-kopfzeile">
+        <h2 id="regeln-titel" className="mp-h2">Die {ALEXA_REGELN.length} Regeln</h2>
+        <DruckKnopf klein />
+      </div>
+      <details className="sr-details" data-druck-auf open={pruefung || undefined}>
+        <summary>Alle Regeln lesen</summary>
         <ol className="sr-regeln">
           {ALEXA_REGELN.map((r, i) => (
             <li key={r.titel}>
@@ -177,60 +131,64 @@ export default function VereinbarungAlexa({
             </li>
           ))}
         </ol>
-      </section>
+      </details>
+    </section>
+  );
 
-      <section className="mp-karte sr-seitenwechsel">
-        <h2 className="mp-h2">Anlage: Dein Paket</h2>
-        <div className="mp-tabelle-rahmen">
-          <table className="mp-tabelle">
-            <tbody>
-              {anlage.map(([feld, inhalt]) => (
-                <tr key={feld}>
-                  <th scope="row">{feld}</th>
-                  <td>{inhalt}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+  return (
+    <article className="sr">
+      <div className="mp-kopfzeile">
+        <div>
+          <h1 className="mp-h1">{ALEXA_SEITENTITEL}</h1>
+          <p className="mp-leise mp-mono">
+            {pruefung ? `${ALEXA_TITEL} · Fassung ${ALEXA_FASSUNG} · ${ALEXA_VERSION}` : `Stand ${ALEXA_STAND}`}
+            {m ? ` · für ${m.brandName}` : ""}
+          </p>
         </div>
+      </div>
 
-        <h3 className="mp-h2" style={{ fontSize: 18 }}>Für unser Verkaufsteam</h3>
-        <p>Was sollen wir über dein Produkt erzählen?</p>
-        <div className="mp-tabelle-rahmen">
-          <table className="mp-tabelle">
-            <tbody>
-              {VERKAUFSTEAM_FRAGEN.map((q) => (
-                <tr key={q.key}>
-                  <th scope="row">{q.frage}</th>
-                  <td>{wert(typeof vt[q.key] === "string" ? (vt[q.key] as string) : null)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {m && <p className="mp-leise mp-druck-aus" style={{ fontSize: 13 }}>Ändern kannst du das in den <a href="/marke/daten#verkaufsteam">Stammdaten</a>.</p>}
+      {pruefung && ALEXA_ENTWURF && (
+        <p className="mp-hinweis mp-hinweis--warn">
+          <strong>Prüfansicht fürs BIFI, Entwurf.</strong> Diese Fassung ist noch nicht juristisch geprüft. Stellen mit [OFFEN] sind noch nicht
+          entschieden, die Liste steht unten. Marken sehen diesen Kasten und die Liste nicht, offene Stellen lesen sie als „
+          {ALEXA_ANLAGE_MARKE.lieferadresse}“.
+        </p>
+      )}
+
+      {aktuell && gewaehlt && m && (
+        <section id="bestaetigung" className="mp-karte mp-druck-aus" style={{ borderLeft: "4px solid var(--licht)", scrollMarginTop: 16 }} aria-labelledby="bestaetigung-titel">
+          <h2 id="bestaetigung-titel" className="mp-h2">Zugesagt. Danke!</h2>
+          <div className="mp-tabelle-rahmen">
+            <table className="mp-tabelle">
+              <tbody>
+                <tr><th scope="row">Deine Stufe</th><td>Stufe {gewaehlt.id} {gewaehlt.name}, {gewaehlt.laufzeit_text}</td></tr>
+                <tr><th scope="row">Teilnahmegebühr</th><td>{gebuehrText(gewaehlt.gebuehr_eur)}, dazu 7 % Provision auf den Bruttoverkaufspreis</td></tr>
+                <tr><th scope="row">Zugesagt am</th><td>{datum(aktuell.vereinbarung_angenommen_am!)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Die Rechnung kommt per Mail, du überweist vorab.</p>
+          <p>
+            <Link href="/marke/daten" className="mp-knopf">Weiter zu Schritt 2: Deine Daten</Link>
+          </p>
+        </section>
+      )}
+
+      <section className="mp-karte" aria-labelledby="versprechen-titel">
+        <h2 id="versprechen-titel" className="mp-h2">Unser Versprechen</h2>
+        <Absaetze text={ALEXA_VERSPRECHEN} />
       </section>
 
-      <section className="mp-karte" id="zusage">
-        <h2 className="mp-h2">Zusage</h2>
-        {m && k ? (
-          <>
-            {aktuell && (
-              <p>
-                Online angenommen für {m.brandName} am {datum(aktuell.vereinbarung_angenommen_am!)} über das Marken-Portal (
-                {aktuell.vereinbarung_angenommen_email ?? m.email}), Fassung {ALEXA_VERSION}. Eine Unterschrift auf Papier ist nicht nötig.
-              </p>
-            )}
-            <div className="mp-druck-aus">
-              <ZusageForm angenommen={aktuell?.vereinbarung_stufe ?? null} />
-            </div>
-          </>
-        ) : (
-          <p className="mp-leise">Vorschau. Die Zusage geht nur eingeloggt im Marken-Portal.</p>
-        )}
-      </section>
+      <ZusageForm
+        angenommen={aktuell?.vereinbarung_stufe ?? null}
+        kannZusagen={Boolean(m && k)}
+        angabenVor={angabenVor}
+        angabenNach={angabenNach}
+        fair={fair}
+        regeln={regeln}
+      />
 
-      {ALEXA_ENTWURF && (
+      {pruefung && ALEXA_ENTWURF && (
         <section className="mp-karte mp-druck-aus">
           <h2 className="mp-h2">Offen, bitte vom BIFI entscheiden</h2>
           <ol className="sr-liste">

@@ -8,11 +8,34 @@ const leer = {
   iban: null, kontoinhaber: null, verkaufsteam: null,
 };
 
-test("ohne Daten ist Schritt 1 der nächste offene", () => {
+test("ohne Daten ist die Zusage der nächste offene Schritt, der Rest wartet", () => {
   const s = onboardingSchritte({ konditionen: null, produkte: [], lieferungen: [] });
-  assert.equal(s.length, 5);
+  assert.equal(s.length, 6);
   assert.equal(s.find((x) => !x.erledigt)?.nr, 1);
-  assert.equal(s[1].stand, "Noch kein Produkt");
+  assert.equal(s[0].titel, "Zusagen.");
+  assert.equal(s[0].gesperrt, false);
+  assert.ok(s.slice(1).every((x) => x.gesperrt));
+  assert.equal(s[2].stand, "Noch kein Produkt");
+});
+
+test("nach der Zusage sind die Daten dran", () => {
+  const s = onboardingSchritte({
+    konditionen: { ...leer, vereinbarung_stufe: "02", vereinbarung_version: ALEXA_VERSION, vereinbarung_angenommen_am: "2026-12-10T10:00:00Z" },
+    produkte: [], lieferungen: [],
+  });
+  assert.equal(s.find((x) => !x.erledigt)?.nr, 2);
+  assert.ok(s.every((x) => !x.gesperrt));
+});
+
+test("Verkaufsteam ist ein eigener Schritt, Produkte zählen ohne ihn", () => {
+  const s = onboardingSchritte({
+    konditionen: { ...leer, verkaufsteam: { ein_satz: "a" } },
+    produkte: [{ ean: "4006381333931", vk_brutto: 4.99, hat_bild: true }],
+    lieferungen: [],
+  });
+  assert.equal(s[2].erledigt, true);
+  assert.equal(s[4].erledigt, false);
+  assert.match(s[4].stand, /1 von mindestens 3/);
 });
 
 test("alles erledigt", () => {
@@ -26,7 +49,7 @@ test("alles erledigt", () => {
     lieferungen: [{ liefertag: "2027-03-20", kartons: 2 }],
   });
   assert.ok(s.every((x) => x.erledigt), JSON.stringify(s));
-  assert.match(s[2].stand, /Stufe 02 Entscheider/);
+  assert.match(s[0].stand, /Stufe 02 Entscheider/);
 });
 
 test("alte Fassung zählt nicht als angenommen", () => {
@@ -34,7 +57,8 @@ test("alte Fassung zählt nicht als angenommen", () => {
     konditionen: { ...leer, vereinbarung_stufe: "01", vereinbarung_version: "alt", vereinbarung_angenommen_am: "2026-12-01T00:00:00Z" },
     produkte: [], lieferungen: [],
   });
-  assert.equal(s[2].erledigt, false);
+  assert.equal(s[0].erledigt, false);
+  assert.match(s[0].stand, /Neue Fassung/);
 });
 
 test("Countdown nie negativ", () => {

@@ -129,6 +129,14 @@ export async function requireMarke(): Promise<MarkeSession> {
 
 // ── Stammdaten ──────────────────────────────────────────────────────────────
 
+/** Ansprechperson aus der Pipeline, als Vorbefüllung, solange die Stammdaten leer sind. */
+export async function ladePipelineAnsprechpartner(brandId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin().from("pipeline_brands").select("ansprechpartner").eq("id", brandId).maybeSingle();
+  if (error) throw error;
+  const a = (data?.ansprechpartner as string | null | undefined)?.trim();
+  return a || null;
+}
+
 export async function ladeKonditionen(brandId: string): Promise<Konditionen | null> {
   const { data, error } = await getSupabaseAdmin()
     .from("brand_konditionen")

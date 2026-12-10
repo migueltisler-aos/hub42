@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
 import Etikettmarke from "@/app/crm/_components/Etikettmarke";
-import { aktuelleMarke } from "@/lib/marke";
+import { aktuelleMarke, ladeKonditionen, vereinbarungFuer } from "@/lib/marke";
 import MarkeNav from "./_components/MarkeNav";
 import MarkeWechsel from "./_components/MarkeWechsel";
 import "./marke.css";
@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 
 export default async function MarkeLayout({ children }: { children: React.ReactNode }) {
   const marke = await aktuelleMarke();
+  // Alexa-Marken lesen im Menü „Vertrag“ statt „Spielregeln“
+  const alexa = marke ? vereinbarungFuer(await ladeKonditionen(marke.brandId)) === "alexa" : false;
   return (
     <div className={`mp ${archivo.variable} ${plexMono.variable}`}>
       <header className="mp-kopf">
@@ -39,7 +41,7 @@ export default async function MarkeLayout({ children }: { children: React.ReactN
           )}
         </div>
       </header>
-      {marke && <MarkeNav />}
+      {marke && <MarkeNav alexa={alexa} />}
       <main className="mp-spiegel mp-inhalt">{children}</main>
     </div>
   );
