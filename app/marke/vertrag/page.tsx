@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ladeVertrag, requireMarke, vereinbarungFuer } from "@/lib/marke";
-import { ALEXA_EROEFFNUNG_TEXT, ALEXA_FASSUNG, ALEXA_VERSION, stufe, stufeLabel } from "@/lib/vereinbarung-alexa";
+import { ALEXA_EROEFFNUNG_TEXT, ALEXA_SEITENTITEL, ALEXA_STAND, ALEXA_VERSION, stufe, stufeLabel } from "@/lib/vereinbarung-alexa";
 import { euro, inCent } from "@/lib/abrechnung-model";
 import { datum } from "../format";
 
-export const metadata: Metadata = { title: "Vertrag & Regal" };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await requireMarke();
+  const { konditionen } = await ladeVertrag(m.brandId);
+  // Alexa: „Vertrag“ ist die Zusage-Seite, diese Seite heißt dort nur „Regal“
+  return { title: vereinbarungFuer(konditionen) === "alexa" ? "Regal" : "Vertrag & Regal" };
+}
 export const dynamic = "force-dynamic";
 
 function restlaufzeit(beginn: string | null, monate: number | null): string | null {
@@ -31,24 +36,24 @@ export default async function MarkeVertrag() {
   return (
     <>
       <div className="mp-kopfzeile">
-        <h1 className="mp-h1">Vertrag & Regal</h1>
+        <h1 className="mp-h1">{alexa ? "Regal" : "Vertrag & Regal"}</h1>
       </div>
 
       {alexa && (
         <section className="mp-karte" aria-labelledby="vereinbarung-titel">
-          <h2 id="vereinbarung-titel" className="mp-h2">Partnervereinbarung Testkaufhaus Alexa</h2>
+          <h2 id="vereinbarung-titel" className="mp-h2">{ALEXA_SEITENTITEL}</h2>
           {angenommen ? (
             <p>
-              Angenommen am {datum(angenommen.vereinbarung_angenommen_am!)}: {gewaehlt ? stufeLabel(gewaehlt) : ""}. Regalstart ab Eröffnung zu{" "}
+              Zugesagt am {datum(angenommen.vereinbarung_angenommen_am!)}: {gewaehlt ? stufeLabel(gewaehlt) : ""}. Regalstart ab Eröffnung zu{" "}
               {ALEXA_EROEFFNUNG_TEXT}.
             </p>
           ) : (
-            <p className="mp-hinweis mp-hinweis--warn">Noch nicht angenommen. Spielregeln lesen, Stufe bestätigen, ein Klick.</p>
+            <p className="mp-hinweis mp-hinweis--warn">Noch nicht zugesagt. Stufe wählen, Vertrag annehmen, ein Klick.</p>
           )}
-          <p className="mp-leise mp-mono">Fassung {ALEXA_FASSUNG}</p>
+          <p className="mp-leise mp-mono">Stand {ALEXA_STAND}</p>
           <p>
             <Link href="/marke/spielregeln#zusage" className="mp-knopf mp-knopf--zweit">
-              {angenommen ? "Vereinbarung ansehen oder Stufe wechseln" : "Vertrag lesen und annehmen"}
+              {angenommen ? "Vertrag ansehen oder Stufe wechseln" : "Jetzt zusagen"}
             </Link>
           </p>
         </section>

@@ -13,7 +13,13 @@ const LINKS = [
   { href: "/marke/spielregeln", label: "Spielregeln" },
 ];
 
-export default function MarkeNav() {
+/** Alexa: ein Name für den Vertrag. „Spielregeln“ heißt dort „Vertrag“, die Regalseite nur „Regal“. */
+const ALEXA_LABEL: Record<string, string> = {
+  "/marke/vertrag": "Regal",
+  "/marke/spielregeln": "Vertrag",
+};
+
+export default function MarkeNav({ alexa = false }: { alexa?: boolean }) {
   const pfad = usePathname();
   const aktiv = LINKS.filter((l) => pfad === l.href || pfad.startsWith(`${l.href}/`)).sort(
     (a, b) => b.href.length - a.href.length
@@ -24,7 +30,7 @@ export default function MarkeNav() {
         {LINKS.map((l) => (
           <li key={l.href}>
             <Link href={l.href} aria-current={l.href === aktiv ? "page" : undefined}>
-              {l.label}
+              {(alexa && ALEXA_LABEL[l.href]) || l.label}
             </Link>
           </li>
         ))}

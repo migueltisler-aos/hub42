@@ -23,6 +23,8 @@ interface Werte {
   kontoinhaber: string;
   gutschrift_zustimmung: boolean;
   spielregeln_zustimmung: boolean;
+  /** Nur Alexa: „gutschrift“, „rechnung“ oder noch nicht gewählt. */
+  abrechnung: "gutschrift" | "rechnung" | "";
   vt_tasting: string;
   [vt: `vt_${string}`]: string;
 }
@@ -42,7 +44,10 @@ export default function StammdatenForm({
   werte: Werte;
   zustimmungText: string;
   bereitsEingereicht: boolean;
-  /** Alexa-Marken stimmen der Partnervereinbarung auf /marke/spielregeln zu, nicht hier. */
+  /**
+   * Alexa-Marken sagen auf /marke/spielregeln zu, nicht hier. Die Fragen fürs Verkaufsteam
+   * sind dort ein eigener Schritt (/marke/verkaufsteam), die Abrechnung wählen sie bei der Bank.
+   */
   alexa?: boolean;
 }) {
   const [status, aktion, laeuft] = useActionState(stammdatenSpeichern, null);
@@ -55,10 +60,10 @@ export default function StammdatenForm({
 
   // Nach einem Fehler: zum Fehlerkasten oben springen und ihn vorlesen lassen.
   const router = useRouter();
-  // Nach dem Speichern geht es weiter zu den Artikeln (nächster Schritt im Onboarding)
+  // Nach dem Speichern geht es weiter: Beeskow zu den Artikeln, Alexa zur Checkliste (nächster offener Schritt)
   useEffect(() => {
-    if (status?.ok) router.push("/marke/artikel?von=stammdaten");
-  }, [status, router]);
+    if (status?.ok) router.push(alexa ? "/marke" : "/marke/artikel?von=stammdaten");
+  }, [status, router, alexa]);
 
   useEffect(() => {
     if (status && !status.ok && kasten.current) {
@@ -134,7 +139,7 @@ export default function StammdatenForm({
           </div>
         </fieldset>
 
-        <fieldset className="mp-feldgruppe" id="verkaufsteam">
+        {!alexa && <fieldset className="mp-feldgruppe" id="verkaufsteam">
           <legend>Für unser Verkaufsteam</legend>
           <p className="mp-leise">Du kennst dein Produkt am besten. Erzähl uns, wie wir es verkaufen sollen. Was wir schon wussten, haben wir eingetragen, bitte prüfen.</p>
           <div className="mp-check" role="radiogroup" aria-label="Tasting gewünscht?">
@@ -149,7 +154,7 @@ export default function StammdatenForm({
               {q.hilfe && <small>{q.hilfe}</small>}
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
 
         <fieldset className="mp-feldgruppe" id="bank">
           <legend>Bank</legend>
@@ -158,12 +163,26 @@ export default function StammdatenForm({
             {feld({ name: "iban", label: "IBAN", auto: "off" })}
             {feld({ name: "bic", label: "BIC", hilfe: "Nur bei Konten außerhalb Deutschlands", auto: "off" })}
           </div>
+          {alexa && (
+            <div className="mp-form" role="radiogroup" aria-labelledby="abrechnung-titel" aria-invalid={f.gutschrift_zustimmung ? true : undefined} style={{ gap: 10 }}>
+              <span id="abrechnung-titel" style={{ fontSize: 13, fontWeight: 700 }}>Abrechnung: Wie willst du abrechnen?</span>
+              <label className="mp-check">
+                <input id="feld-gutschrift_zustimmung" type="radio" name="gutschrift_zustimmung" value="on" defaultChecked={w.abrechnung === "gutschrift"} form={FORM_ID} />
+                <span><strong>Gutschrift von uns.</strong> {zustimmungText}</span>
+              </label>
+              <label className="mp-check">
+                <input type="radio" name="gutschrift_zustimmung" value="rechnung" defaultChecked={w.abrechnung === "rechnung"} form={FORM_ID} />
+                <span><strong>Rechnung von dir.</strong> Du schickst uns jeden Monat nach unserer Abrechnung eine Rechnung über deinen Erlös.</span>
+              </label>
+              {f.gutschrift_zustimmung && <small className="mp-fehler">{f.gutschrift_zustimmung}</small>}
+            </div>
+          )}
         </fieldset>
       </form>
 
       {f.artikel && <p id="feld-artikel" className="mp-fehler">{f.artikel} <a href="/marke/artikel">Zu den Artikeln</a></p>}
 
-      <fieldset className="mp-feldgruppe">
+      {!alexa && <fieldset className="mp-feldgruppe">
         <legend>Zustimmung</legend>
         <label className="mp-check">
           <input id="feld-gutschrift_zustimmung" type="checkbox" name="gutschrift_zustimmung" defaultChecked={w.gutschrift_zustimmung} form={FORM_ID} aria-invalid={f.gutschrift_zustimmung ? true : undefined} />
@@ -178,19 +197,14 @@ export default function StammdatenForm({
           </span>
         </label>
         {f.spielregeln_zustimmung && <small className="mp-fehler">{f.spielregeln_zustimmung}</small>}</>)}
-        {alexa && (
-          <p className="mp-leise">
-            Die Partnervereinbarung nimmst du mit deiner Stufe separat an: <a href="/marke/spielregeln#zusage">Vertrag lesen und annehmen</a>
-          </p>
-        )}
-      </fieldset>
+      </fieldset>}
 
       <div className="mp-aktionen">
         <button className="mp-knopf" type="submit" form={FORM_ID} name="aktion" value="einreichen" disabled={laeuft}>
-          {bereitsEingereicht ? "Änderungen einreichen, weiter zu Artikeln" : "Einreichen, weiter zu Artikeln"}
+          {alexa ? "Speichern und weiter" : bereitsEingereicht ? "Änderungen einreichen, weiter zu Artikeln" : "Einreichen, weiter zu Artikeln"}
         </button>
         <button className="mp-knopf mp-knopf--zweit" type="submit" form={FORM_ID} name="aktion" value="speichern" disabled={laeuft}>
-          Zwischenspeichern, weiter zu Artikeln
+          {alexa ? "Zwischenspeichern" : "Zwischenspeichern, weiter zu Artikeln"}
         </button>
         {status && (
           <span role="status" className={status.ok ? "mp-hinweis" : "mp-hinweis mp-hinweis--warn"}>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { ladeKonditionen, ladePipelineAnsprechpartner, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { GUTSCHRIFT_ZUSTIMMUNG_TEXT } from "@/lib/abrechnung-model";
 import StammdatenForm from "./StammdatenForm";
 import { VERKAUFSTEAM_FRAGEN } from "@/lib/spielregeln";
@@ -20,13 +20,20 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
   const k = await ladeKonditionen(m.brandId);
   const status = k?.status ?? "entwurf";
   const alexa = vereinbarungFuer(k) === "alexa";
+  // Alexa: Ansprechperson aus der Pipeline vorbefüllen, solange die Stammdaten leer sind
+  const ap = k?.ansprechpartner ?? (alexa ? await ladePipelineAnsprechpartner(m.brandId) : null);
 
   return (
     <>
       <div className="mp-kopfzeile">
         <div>
           <h1 className="mp-h1">Stammdaten</h1>
-          <p className="mp-leise">Was wir für Gutschrift, Rechnung und Überweisung brauchen. Deine Produkte trägst du unter <a href="/marke/artikel">Artikel</a> ein.</p>
+          <p className="mp-leise">
+            {alexa
+              ? "Schritt 2 und 4: Firma, Ansprechperson, USt und deine Bankverbindung. Was wir schon wussten, steht schon drin."
+              : "Was wir für Gutschrift, Rechnung und Überweisung brauchen."}{" "}
+            Deine Produkte trägst du unter <a href="/marke/artikel">Artikel</a> ein.
+          </p>
         </div>
         <span className={status === "freigegeben" ? "mp-marke mp-marke--licht" : "mp-marke"}>
           {STATUS[status]}
@@ -58,7 +65,7 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
           ort: k?.ort ?? "",
           land: k?.land ?? "DE",
           rechnungs_email: k?.rechnungs_email ?? m.email,
-          ansprechpartner: k?.ansprechpartner ?? "",
+          ansprechpartner: ap ?? "",
           telefon: k?.telefon ?? "",
           logistik_kontakt: k?.logistik_kontakt ?? "",
           nachschub_email: k?.nachschub_email ?? "",
@@ -68,6 +75,7 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
           bic: k?.bic ?? "",
           kontoinhaber: k?.kontoinhaber ?? "",
           gutschrift_zustimmung: Boolean(k?.gutschrift_zustimmung_am),
+          abrechnung: k?.gutschrift_zustimmung_am ? "gutschrift" : alexa && status !== "entwurf" ? "rechnung" : "",
           spielregeln_zustimmung: Boolean(k?.spielregeln_angenommen_am),
           vt_tasting: k?.verkaufsteam?.tasting === true ? "ja" : k?.verkaufsteam?.tasting === false ? "nein" : "",
           ...Object.fromEntries(VERKAUFSTEAM_FRAGEN.map((q) => [`vt_${q.key}`, String(k?.verkaufsteam?.[q.key] ?? "")])),

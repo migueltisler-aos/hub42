@@ -116,7 +116,8 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
         ? alt?.spielregeln_version === SPIELREGELN_VERSION ? alt.spielregeln_angenommen_am ?? new Date().toISOString() : new Date().toISOString()
         : null,
     spielregeln_version: alexa ? alt?.spielregeln_version ?? null : regeln ? SPIELREGELN_VERSION : null,
-    verkaufsteam,
+    // Alexa: Verkaufsteam ist ein eigener Schritt (/marke/verkaufsteam), das Stammdaten-Formular hat die Felder nicht
+    verkaufsteam: alexa ? alt?.verkaufsteam ?? null : verkaufsteam,
     updated_at: new Date().toISOString(),
   };
 
@@ -132,7 +133,11 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
     ];
     for (const [k, t] of pflicht) if (!daten[k] && !felder[k]) felder[k] = t;
     if (!ust && !daten.steuernummer) felder.steuernummer = "USt-IdNr. oder Steuernummer angeben, eins von beiden ist Pflicht.";
-    if (!zustimmung) felder.gutschrift_zustimmung = "Ohne Zustimmung können wir keine Gutschrift ausstellen.";
+    // Alexa (Regel 8): du wählst Gutschrift von uns oder Rechnung von dir, beides ist gültig
+    if (!zustimmung && !alexa) felder.gutschrift_zustimmung = "Ohne Zustimmung können wir keine Gutschrift ausstellen.";
+    if (alexa && !zustimmung && fd.get("gutschrift_zustimmung") !== "rechnung") {
+      felder.gutschrift_zustimmung = "Bitte wählen: Gutschrift von uns oder Rechnung von dir.";
+    }
     if (!regeln && !alexa) felder.spielregeln_zustimmung = "Bitte die Spielregeln lesen und annehmen.";
     // Artikel kommen nach den Stammdaten (eigener Schritt), deshalb hier keine Pflicht mehr.
   }
@@ -141,6 +146,8 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
     const werte: Record<string, string | boolean> = {
       gutschrift_zustimmung: zustimmung,
       spielregeln_zustimmung: regeln,
+      // Alexa: Auswahl Gutschrift („on“) oder Rechnung („rechnung“) bleibt nach einem Fehler stehen
+      abrechnung: fd.get("gutschrift_zustimmung") === "rechnung" ? "rechnung" : zustimmung ? "gutschrift" : "",
     };
     for (const [k, v] of fd.entries()) if (typeof v === "string" && !(k in werte) && !k.startsWith("$")) werte[k] = v;
     return { ok: false, meldung: "Bitte die markierten Felder prüfen.", felder, werte, stamp: Date.now() };
@@ -178,6 +185,24 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
     meldung: status === "freigegeben" ? "Gespeichert." : "Zwischengespeichert.",
     stamp: Date.now(),
   };
+}
+
+// ── Fürs Verkaufsteam (Alexa, Onboarding Schritt 5) ─────────────────────────
+
+export async function verkaufsteamSpeichern(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
+  const m = await requireMarke();
+  const tasting = s(fd, "vt_tasting");
+  const verkaufsteam: Record<string, string | boolean | null> = {
+    tasting: tasting === "ja" ? true : tasting === "nein" ? false : null,
+    ...Object.fromEntries(VERKAUFSTEAM_FRAGEN.map((q) => [q.key, s(fd, `vt_${q.key}`)])),
+  };
+  // Nur die eine Spalte, alles andere in brand_konditionen bleibt unberührt
+  const { error } = await getSupabaseAdmin()
+    .from("brand_konditionen")
+    .upsert({ brand_id: m.brandId, verkaufsteam, updated_at: new Date().toISOString() }, { onConflict: "brand_id" });
+  if (error) return { ok: false, meldung: `Nicht gespeichert: ${error.message}`, stamp: Date.now() };
+  revalidatePath("/marke", "layout");
+  return { ok: true, meldung: "Gespeichert. Danke, damit kann unser Team arbeiten.", stamp: Date.now() };
 }
 
 // ── Artikel ─────────────────────────────────────────────────────────────────

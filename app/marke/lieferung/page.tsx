@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { ladeLieferanmeldungen, requireMarke } from "@/lib/marke";
-import { ALEXA_ANLAGE } from "@/lib/vereinbarung-alexa";
+import { ALEXA_ANLAGE_MARKE } from "@/lib/vereinbarung-alexa";
 import { datum, datumZeit } from "../format";
 import LieferungForm from "./LieferungForm";
 
 export const metadata: Metadata = { title: "Lieferung" };
 export const dynamic = "force-dynamic";
 
-/** Onboarding Schritt 5 (Funnel v2, Abschnitt 6): Datum und Anzahl Kartons, Kühlware einen Tag vorher. */
+/** Onboarding Alexa, Schritt 6: Datum und Anzahl Kartons, Kühlware einen Tag vorher. */
 export default async function MarkeLieferung() {
   const m = await requireMarke();
   const liste = await ladeLieferanmeldungen(m.brandId);
@@ -24,8 +24,8 @@ export default async function MarkeLieferung() {
 
       <section className="mp-karte" aria-labelledby="adresse-titel">
         <h2 id="adresse-titel" className="mp-h2">Wohin</h2>
-        <p>{ALEXA_ANLAGE.lieferadresse}</p>
-        <p className="mp-leise" style={{ fontSize: 13 }}>{ALEXA_ANLAGE.lieferfrist}</p>
+        {/* Die offenen Stellen ([OFFEN]) sieht nur die Prüfansicht des Vertrags, nie eine Marke */}
+        <p>Lieferadresse und spätester Liefertermin: {ALEXA_ANLAGE_MARKE.lieferadresse}.</p>
       </section>
 
       <LieferungForm heute={heute} />
