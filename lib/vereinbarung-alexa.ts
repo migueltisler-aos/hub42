@@ -17,7 +17,7 @@
 
 import type { Absatz } from "./spielregeln";
 
-export const ALEXA_VERSION = "2026-12-10-entwurf-bifi";
+export const ALEXA_VERSION = "2026-12-10b-entwurf-bifi";
 export const ALEXA_TITEL = "Partnervereinbarung Testkaufhaus Alexa";
 export const ALEXA_FASSUNG = "Entwurf zur Prüfung durch das BIFI, Stand 09.12.2026";
 export const ALEXA_ENTWURF = ALEXA_VERSION.includes("entwurf");
@@ -142,7 +142,7 @@ export const ALEXA_REGELN: { titel: string; text: Absatz[] }[] = [
   { titel: "Schwund", text: ["Du trägst bis zu 2 % der gelieferten Menge je Quartal. Darüber ersetzen wir je Stück 50 % des Verkaufspreises, höchstens 25 €. Bruch durch unzureichende Verpackung trägst du."] },
   { titel: "Haftung", text: ["Sorgfalt eines ordentlichen Kaufmanns; unbegrenzt bei Vorsatz, grober Fahrlässigkeit und Verletzung von Leben, Körper, Gesundheit; sonst nur für wesentliche Pflichten, begrenzt auf den typischen Schaden."] },
   { titel: "Tastings", text: ["Kostenlos und in der Provision enthalten. Du stellst die Probierware."] },
-  { titel: "Daten", text: ["Du bekommst Abverkauf, anonyme Käuferdaten (Geschlecht, Altersklasse) und das Feedback. Wir und das BIFI dürfen Daten anonymisiert und zusammengefasst auswerten. Als Referenz nennen wir dich nur mit deiner Zustimmung."] },
+  { titel: "Daten", text: ["Welche erhobenen Daten du bekommst, hängt von deiner Stufe ab. In Stufe 01 bekommst du die Abverkaufsdaten. Ab Stufe 02 stellt dir das BIFI die erhobenen Daten zur Verfügung, wie unter „Leistung je Stufe“ beschrieben. Wir und das BIFI dürfen Daten anonymisiert und zusammengefasst auswerten. Als Referenz nennen wir dich nur mit deiner Zustimmung."] },
   { titel: "Marke und Bilder", text: ["Du erlaubst uns, Namen, Logo und Produktbilder für Laden, Website und Social Media zu nutzen, bis du in Textform widerrufst."] },
   { titel: "Laufzeit", text: ["Wie in der Anlage: Stufe 01 drei Monate, danach monatlich verlängerbar für 130 € und monatlich kündbar; Stufe 02 und 03 sechs Monate. Aus wichtigem Grund können beide früher aussteigen."] },
   {
