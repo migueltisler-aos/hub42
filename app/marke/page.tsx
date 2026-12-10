@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ladeDashboard, ladeKonditionen, requireMarke } from "@/lib/marke";
+import { ladeDashboard, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { ladeFunnel } from "@/lib/zaehlung";
 import { abrechnungsGrenzen, euro } from "@/lib/abrechnung-model";
 import { datumZeit, monatName } from "./format";
+import Checkliste from "./_components/Checkliste";
 
 export const metadata: Metadata = { title: "Übersicht" };
 export const dynamic = "force-dynamic";
@@ -12,9 +13,12 @@ export default async function MarkeUebersicht() {
   const m = await requireMarke();
   const [d, k, f] = await Promise.all([ladeDashboard(m.brandId), ladeKonditionen(m.brandId), ladeFunnel(m.brandId)]);
   const v = d.vorschau;
+  const alexa = vereinbarungFuer(k) === "alexa";
 
   return (
     <>
+      {alexa && <Checkliste brandId={m.brandId} brandName={m.brandName} />}
+
       <div className="mp-kopfzeile">
         <div>
           <h1 className="mp-h1">{m.brandName}</h1>
@@ -24,7 +28,7 @@ export default async function MarkeUebersicht() {
         </div>
       </div>
 
-      {(!k || k.status === "entwurf") && (
+      {!alexa && (!k || k.status === "entwurf") && (
         <div className="mp-hinweis mp-hinweis--warn">
           <strong>Onboarding offen.</strong> Für die erste Auszahlung brauchen wir Firma, Steuer- und Bankdaten und deine
           Zustimmung zur Gutschrift. <Link href="/marke/daten">Jetzt ausfüllen</Link>

@@ -71,6 +71,20 @@ export async function konditionenSpeichern(fd: FormData) {
   zurueck(brandId, "Konditionen gespeichert.");
 }
 
+/** Eigene Action, damit „Konditionen speichern“ auch ohne die Alexa-Migration läuft. */
+export async function vereinbarungSetzen(fd: FormData) {
+  const brandId = t(fd, "brand_id");
+  const v = t(fd, "vereinbarung") === "alexa" ? "alexa" : "beeskow";
+  let fehler: string | null = null;
+  try {
+    await konditionenSetzen(brandId, { vereinbarung: v });
+  } catch (e) {
+    fehler = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e);
+  }
+  if (fehler) zurueck(brandId, `Nicht gespeichert (Migration startup_lane_alexa angewendet?): ${fehler}`);
+  zurueck(brandId, v === "alexa" ? "Marke sieht jetzt die Partnervereinbarung Alexa." : "Marke sieht die Spielregeln Beeskow.");
+}
+
 export async function stammdatenFreigeben(fd: FormData) {
   const brandId = t(fd, "brand_id");
   await stammdatenEntscheiden(brandId, true, await wer(), null);

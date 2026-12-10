@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ladeKonditionen, requireMarke } from "@/lib/marke";
+import { ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { GUTSCHRIFT_ZUSTIMMUNG_TEXT } from "@/lib/abrechnung-model";
 import StammdatenForm from "./StammdatenForm";
 import { VERKAUFSTEAM_FRAGEN } from "@/lib/spielregeln";
@@ -19,6 +19,7 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
   const m = await requireMarke();
   const k = await ladeKonditionen(m.brandId);
   const status = k?.status ?? "entwurf";
+  const alexa = vereinbarungFuer(k) === "alexa";
 
   return (
     <>
@@ -33,7 +34,7 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
         </span>
       </div>
 
-      {(willkommen || status === "entwurf") && (
+      {!alexa && (willkommen || status === "entwurf") && (
         <ol className="mp-schritte" aria-label="Onboarding">
           <li aria-current="step"><strong>1 · Stammdaten</strong> prüfen, ergänzen und die <a href="/marke/spielregeln" target="_blank" rel="noopener">Spielregeln</a> annehmen</li>
           <li><strong>2 · Artikel</strong> prüfen, Preise und Bilder ergänzen</li>
@@ -73,6 +74,7 @@ export default async function MarkeDaten({ searchParams }: { searchParams: Promi
         }}
         zustimmungText={GUTSCHRIFT_ZUSTIMMUNG_TEXT}
         bereitsEingereicht={status !== "entwurf"}
+        alexa={alexa}
       />
     </>
   );

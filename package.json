@@ -12,6 +12,7 @@
     "import:leads": "tsx --conditions=react-server scripts/import-outreach-leads.ts",
     "gmail:watch": "tsx --conditions=react-server scripts/gmail-watch.ts",
     "scrape:swyytr": "tsx --conditions=react-server scripts/scrape-food-startup-database.ts",
+    "auswertung:vorschau": "tsx --conditions=react-server scripts/auswertung-vorschau.ts",
     "send-batch": "tsx --conditions=react-server scripts/send-batch.ts",
     "test": "tsx --test lib/*.test.ts"
   },

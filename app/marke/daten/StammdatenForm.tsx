@@ -37,10 +37,13 @@ export default function StammdatenForm({
   werte,
   zustimmungText,
   bereitsEingereicht,
+  alexa = false,
 }: {
   werte: Werte;
   zustimmungText: string;
   bereitsEingereicht: boolean;
+  /** Alexa-Marken stimmen der Partnervereinbarung auf /marke/spielregeln zu, nicht hier. */
+  alexa?: boolean;
 }) {
   const [status, aktion, laeuft] = useActionState(stammdatenSpeichern, null);
   const f = status?.felder ?? {};
@@ -131,7 +134,7 @@ export default function StammdatenForm({
           </div>
         </fieldset>
 
-        <fieldset className="mp-feldgruppe">
+        <fieldset className="mp-feldgruppe" id="verkaufsteam">
           <legend>Für unser Verkaufsteam</legend>
           <p className="mp-leise">Du kennst dein Produkt am besten. Erzähl uns, wie wir es verkaufen sollen. Was wir schon wussten, haben wir eingetragen, bitte prüfen.</p>
           <div className="mp-check" role="radiogroup" aria-label="Tasting gewünscht?">
@@ -148,7 +151,7 @@ export default function StammdatenForm({
           ))}
         </fieldset>
 
-        <fieldset className="mp-feldgruppe">
+        <fieldset className="mp-feldgruppe" id="bank">
           <legend>Bank</legend>
           <div className="mp-felder">
             {feld({ name: "kontoinhaber", label: "Kontoinhaber" })}
@@ -167,14 +170,19 @@ export default function StammdatenForm({
           <span>{zustimmungText}</span>
         </label>
         {f.gutschrift_zustimmung && <small className="mp-fehler">{f.gutschrift_zustimmung}</small>}
-        <label className="mp-check">
+        {!alexa && (<><label className="mp-check">
           <input id="feld-spielregeln_zustimmung" type="checkbox" name="spielregeln_zustimmung" defaultChecked={w.spielregeln_zustimmung} form={FORM_ID} aria-invalid={f.spielregeln_zustimmung ? true : undefined} />
           <span>
             {SPIELREGELN_ZUSTIMMUNG_TEXT}{" "}
             <a href="/marke/spielregeln" target="_blank" rel="noopener">Spielregeln lesen und drucken</a>
           </span>
         </label>
-        {f.spielregeln_zustimmung && <small className="mp-fehler">{f.spielregeln_zustimmung}</small>}
+        {f.spielregeln_zustimmung && <small className="mp-fehler">{f.spielregeln_zustimmung}</small>}</>)}
+        {alexa && (
+          <p className="mp-leise">
+            Die Partnervereinbarung nimmst du mit deiner Stufe separat an: <a href="/marke/spielregeln#zusage">Vertrag lesen und annehmen</a>
+          </p>
+        )}
       </fieldset>
 
       <div className="mp-aktionen">
