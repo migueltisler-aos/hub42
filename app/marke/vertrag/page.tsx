@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { ladeVertrag, requireMarke } from "@/lib/marke";
+import Link from "next/link";
+import { ladeVertrag, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { ALEXA_EROEFFNUNG_TEXT, ALEXA_FASSUNG, ALEXA_VERSION, stufe, stufeLabel } from "@/lib/vereinbarung-alexa";
 import { euro, inCent } from "@/lib/abrechnung-model";
 import { datum } from "../format";
 
@@ -22,12 +24,35 @@ export default async function MarkeVertrag() {
   const laufzeit = k?.laufzeit_monate ?? zusagen[0]?.laufzeit_monate ?? null;
   const beginn = k?.vertragsbeginn ?? zusagen[0]?.gebucht_am ?? null;
   const rest = restlaufzeit(beginn, laufzeit);
+  const alexa = vereinbarungFuer(k) === "alexa";
+  const angenommen = alexa && k?.vereinbarung_version === ALEXA_VERSION && k?.vereinbarung_angenommen_am ? k : null;
+  const gewaehlt = stufe(angenommen?.vereinbarung_stufe);
 
   return (
     <>
       <div className="mp-kopfzeile">
         <h1 className="mp-h1">Vertrag & Regal</h1>
       </div>
+
+      {alexa && (
+        <section className="mp-karte" aria-labelledby="vereinbarung-titel">
+          <h2 id="vereinbarung-titel" className="mp-h2">Partnervereinbarung Testkaufhaus Alexa</h2>
+          {angenommen ? (
+            <p>
+              Angenommen am {datum(angenommen.vereinbarung_angenommen_am!)}: {gewaehlt ? stufeLabel(gewaehlt) : ""}. Regalstart ab Eröffnung zu{" "}
+              {ALEXA_EROEFFNUNG_TEXT}.
+            </p>
+          ) : (
+            <p className="mp-hinweis mp-hinweis--warn">Noch nicht angenommen. Spielregeln lesen, Stufe bestätigen, ein Klick.</p>
+          )}
+          <p className="mp-leise mp-mono">Fassung {ALEXA_FASSUNG}</p>
+          <p>
+            <Link href="/marke/spielregeln#zusage" className="mp-knopf mp-knopf--zweit">
+              {angenommen ? "Vereinbarung ansehen oder Stufe wechseln" : "Vertrag lesen und annehmen"}
+            </Link>
+          </p>
+        </section>
+      )}
 
       <section className="mp-raster" aria-label="Konditionen">
         <Wert titel="Regalfläche" wert={regalCm ? `${regalCm} cm` : "–"} unter={k?.regal_lage ?? zusagen[0]?.klasse ?? undefined} />

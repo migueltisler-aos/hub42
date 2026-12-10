@@ -5,7 +5,8 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getSupabaseMarke } from "@/lib/supabase-marke";
-import { BRAND_COOKIE, ladeKonditionen, requireMarke } from "@/lib/marke";
+import { BRAND_COOKIE, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { ALEXA_VERSION, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
 import {
   eanGueltig,
   GUTSCHRIFT_ZUSTIMMUNG_VERSION,
@@ -72,6 +73,8 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
   const m = await requireMarke();
   const einreichen = fd.get("aktion") === "einreichen";
   const alt = await ladeKonditionen(m.brandId);
+  // Alexa-Marken stimmen der Partnervereinbarung unter /marke/spielregeln zu, nicht hier.
+  const alexa = vereinbarungFuer(alt) === "alexa";
   const felder: Record<string, string> = {};
 
   const iban = s(fd, "iban")?.replace(/\s+/g, "").toUpperCase() ?? null;
@@ -107,10 +110,12 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
     gutschrift_zustimmung_am: zustimmung ? alt?.gutschrift_zustimmung_am ?? new Date().toISOString() : null,
     gutschrift_zustimmung_version: zustimmung ? alt?.gutschrift_zustimmung_version ?? GUTSCHRIFT_ZUSTIMMUNG_VERSION : null,
     // Neue Fassung der Spielregeln = neue Zustimmung, sonst bleibt das erste Datum
-    spielregeln_angenommen_am: regeln
-      ? alt?.spielregeln_version === SPIELREGELN_VERSION ? alt.spielregeln_angenommen_am ?? new Date().toISOString() : new Date().toISOString()
-      : null,
-    spielregeln_version: regeln ? SPIELREGELN_VERSION : null,
+    spielregeln_angenommen_am: alexa
+      ? alt?.spielregeln_angenommen_am ?? null
+      : regeln
+        ? alt?.spielregeln_version === SPIELREGELN_VERSION ? alt.spielregeln_angenommen_am ?? new Date().toISOString() : new Date().toISOString()
+        : null,
+    spielregeln_version: alexa ? alt?.spielregeln_version ?? null : regeln ? SPIELREGELN_VERSION : null,
     verkaufsteam,
     updated_at: new Date().toISOString(),
   };
@@ -128,7 +133,7 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
     for (const [k, t] of pflicht) if (!daten[k] && !felder[k]) felder[k] = t;
     if (!ust && !daten.steuernummer) felder.steuernummer = "USt-IdNr. oder Steuernummer angeben, eins von beiden ist Pflicht.";
     if (!zustimmung) felder.gutschrift_zustimmung = "Ohne Zustimmung können wir keine Gutschrift ausstellen.";
-    if (!regeln) felder.spielregeln_zustimmung = "Bitte die Spielregeln lesen und annehmen.";
+    if (!regeln && !alexa) felder.spielregeln_zustimmung = "Bitte die Spielregeln lesen und annehmen.";
     // Artikel kommen nach den Stammdaten (eigener Schritt), deshalb hier keine Pflicht mehr.
   }
 
@@ -251,4 +256,95 @@ export async function artikelEntfernen(fd: FormData) {
     .eq("brand_id", m.brandId)
     .neq("status", "freigegeben");
   revalidatePath("/marke/artikel");
+}
+
+// ── Partnervereinbarung Alexa: Stufe wählen und zustimmen ───────────────────
+
+export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
+  const m = await requireMarke();
+  const alt = await ladeKonditionen(m.brandId);
+  if (vereinbarungFuer(alt) !== "alexa") {
+    return { ok: false, meldung: "Für deine Marke gilt eine andere Vereinbarung.", stamp: Date.now() };
+  }
+  const gewaehlt = stufeVon(s(fd, "stufe"));
+  const felder: Record<string, string> = {};
+  if (!gewaehlt || !gewaehlt.waehlbar) felder.stufe = "Bitte Stufe 01 oder Stufe 02 wählen.";
+  if (fd.get("zustimmung") !== "on") felder.zustimmung = "Bitte die Spielregeln lesen und annehmen.";
+  // Wechsel nur nach oben (Spielregel 7), solange die Fassung dieselbe ist
+  const bisher = alt?.vereinbarung_version === ALEXA_VERSION ? alt?.vereinbarung_stufe ?? null : null;
+  if (gewaehlt && bisher && gewaehlt.id < bisher) felder.stufe = `Du hast Stufe ${bisher} angenommen. Wechseln geht nur in eine höhere Stufe.`;
+  if (Object.keys(felder).length) {
+    return { ok: false, meldung: "Noch nicht angenommen.", felder, werte: { stufe: s(fd, "stufe") ?? "" }, stamp: Date.now() };
+  }
+  if (gewaehlt!.id === bisher) {
+    return { ok: true, meldung: `Stufe ${bisher} ist bereits angenommen.`, stamp: Date.now() };
+  }
+
+  const jetzt = new Date().toISOString();
+  const db = getSupabaseAdmin();
+  // Erst der Nachweis, dann der Stand: ohne Nachweis keine Zusage
+  const log = await db.from("brand_vereinbarung_zustimmungen").insert({
+    brand_id: m.brandId,
+    vereinbarung: "alexa",
+    version: ALEXA_VERSION,
+    stufe: gewaehlt!.id,
+    user_id: m.userId,
+    email: m.email,
+    angenommen_am: jetzt,
+  });
+  if (log.error) return { ok: false, meldung: `Nicht gespeichert: ${log.error.message}`, stamp: Date.now() };
+  const { error } = await db
+    .from("brand_konditionen")
+    .upsert(
+      {
+        brand_id: m.brandId,
+        vereinbarung: "alexa",
+        vereinbarung_stufe: gewaehlt!.id,
+        vereinbarung_version: ALEXA_VERSION,
+        vereinbarung_angenommen_am: jetzt,
+        vereinbarung_angenommen_von: m.userId,
+        vereinbarung_angenommen_email: m.email,
+        laufzeit_monate: gewaehlt!.laufzeit_monate,
+        updated_at: jetzt,
+      },
+      { onConflict: "brand_id" }
+    );
+  if (error) return { ok: false, meldung: `Nicht gespeichert: ${error.message}`, stamp: Date.now() };
+
+  await teamBenachrichtigen(
+    `Marken-Portal: ${m.brandName} hat die Partnervereinbarung Alexa angenommen, Stufe ${gewaehlt!.id} ${gewaehlt!.name}${bisher ? ` (Wechsel von ${bisher})` : ""}.`
+  );
+  revalidatePath("/marke", "layout");
+  return { ok: true, meldung: `Angenommen: Stufe ${gewaehlt!.id} ${gewaehlt!.name}.`, stamp: Date.now() };
+}
+
+// ── Lieferung anmelden ──────────────────────────────────────────────────────
+
+export async function lieferungAnmelden(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
+  const m = await requireMarke();
+  const felder: Record<string, string> = {};
+  const tag = s(fd, "liefertag");
+  const kartons = Number(s(fd, "kartons"));
+  const heute = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 10);
+  if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) felder.liefertag = "Bitte ein Lieferdatum wählen.";
+  else if (tag < heute) felder.liefertag = "Das Datum liegt in der Vergangenheit.";
+  if (!Number.isInteger(kartons) || kartons < 1 || kartons > 500) felder.kartons = "Anzahl Kartons, eine ganze Zahl ab 1.";
+  if (Object.keys(felder).length) {
+    const werte: Record<string, string | boolean> = { kuehlware: fd.get("kuehlware") === "on" };
+    for (const [k, v] of fd.entries()) if (typeof v === "string" && !(k in werte) && !k.startsWith("$")) werte[k] = v;
+    return { ok: false, meldung: "Lieferung nicht angemeldet.", felder, werte, stamp: Date.now() };
+  }
+  const { error } = await getSupabaseAdmin().from("brand_lieferanmeldungen").insert({
+    brand_id: m.brandId,
+    liefertag: tag,
+    kartons,
+    kuehlware: fd.get("kuehlware") === "on",
+    notiz: s(fd, "notiz"),
+    user_id: m.userId,
+    email: m.email,
+  });
+  if (error) return { ok: false, meldung: `Nicht gespeichert: ${error.message}`, stamp: Date.now() };
+  await teamBenachrichtigen(`Marken-Portal: ${m.brandName} hat eine Lieferung angemeldet, ${tag}, ${kartons} Kartons.`);
+  revalidatePath("/marke", "layout");
+  return { ok: true, meldung: "Lieferung angemeldet.", stamp: Date.now() };
 }

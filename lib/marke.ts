@@ -73,7 +73,26 @@ export interface Konditionen {
   freigegeben_am: string | null;
   pruef_notiz: string | null;
   iban_geaendert_am: string | null;
+  // Ab startup_lane_alexa_migration.sql. Vorher fehlen die Spalten, dann gilt Beeskow.
+  vereinbarung?: "beeskow" | "alexa" | null;
+  vereinbarung_stufe?: "01" | "02" | "03" | null;
+  vereinbarung_version?: string | null;
+  vereinbarung_angenommen_am?: string | null;
+  vereinbarung_angenommen_von?: string | null;
+  vereinbarung_angenommen_email?: string | null;
 }
+
+export type VereinbarungId = "beeskow" | "alexa";
+
+/**
+ * Welche Vereinbarung eine Marke sieht. Hängt an der Marke, gesetzt im Admin
+ * (/admin/marken/<id>): 'alexa' = Partnervereinbarung Testkaufhaus Alexa für die
+ * Linie StartUp, sonst Beeskow. Bewusst kein Ableiten aus Segment oder Zusagen:
+ * es gibt StartUp-Marken mit Portal-Zugang ohne Beeskow-Bezug, die sonst ungefragt
+ * auf den Alexa-Vertrag kippen würden.
+ */
+export const vereinbarungFuer = (k: Pick<Konditionen, "vereinbarung"> | null): VereinbarungId =>
+  k?.vereinbarung === "alexa" ? "alexa" : "beeskow";
 
 /** Eingeloggte Marke oder null. Mehrere Marken je Login: Auswahl per Cookie. */
 export async function aktuelleMarke(): Promise<MarkeSession | null> {
@@ -626,4 +645,52 @@ export async function ladeAbrechnungen(brandId: string): Promise<AbrechnungZeile
     auszahlung_ct: Number(d.auszahlung_ct),
     vortrag_neu_ct: Number(d.vortrag_neu_ct),
   })) as AbrechnungZeile[];
+}
+
+// ── Onboarding Alexa: Lieferanmeldung und Checkliste ─────────────────────────
+
+export interface Lieferanmeldung {
+  id: string;
+  liefertag: string;
+  kartons: number;
+  kuehlware: boolean;
+  notiz: string | null;
+  email: string;
+  created_at: string;
+}
+
+/** Fehlt die Tabelle noch (Migration nicht angewendet), gibt es eben keine Anmeldung. */
+const tabelleFehlt = (e: { code?: string } | null) => e?.code === "42P01" || e?.code === "PGRST205";
+
+export async function ladeLieferanmeldungen(brandId: string): Promise<Lieferanmeldung[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("brand_lieferanmeldungen")
+    .select("id, liefertag, kartons, kuehlware, notiz, email, created_at")
+    .eq("brand_id", brandId)
+    .order("created_at", { ascending: false });
+  if (tabelleFehlt(error)) return [];
+  if (error) throw error;
+  return (data ?? []) as Lieferanmeldung[];
+}
+
+export async function ladeOnboarding(brandId: string) {
+  const [konditionen, antraege, lieferungen] = await Promise.all([
+    ladeKonditionen(brandId),
+    getSupabaseAdmin()
+      .from("brand_artikel_antrag")
+      .select("ean, vk_brutto, bild_pfad, status")
+      .eq("brand_id", brandId)
+      .neq("status", "abgelehnt"),
+    ladeLieferanmeldungen(brandId),
+  ]);
+  if (antraege.error) throw antraege.error;
+  return {
+    konditionen,
+    produkte: (antraege.data ?? []).map((a) => ({
+      ean: a.ean as string | null,
+      vk_brutto: a.vk_brutto == null ? null : Number(a.vk_brutto),
+      hat_bild: Boolean(a.bild_pfad),
+    })),
+    lieferungen: lieferungen.map((l) => ({ liefertag: l.liefertag, kartons: l.kartons })),
+  };
 }

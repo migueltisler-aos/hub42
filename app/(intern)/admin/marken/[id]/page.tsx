@@ -12,7 +12,9 @@ import {
   sumupErledigtAktion,
   ibanGeprueft,
   stammdatenZurueck,
+  vereinbarungSetzen,
 } from "../actions";
+import { ALEXA_VERSION } from "@/lib/vereinbarung-alexa";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +158,24 @@ export default async function MarkeIntern({
             <input name="regal_lage" defaultValue={k?.regal_lage ?? d.zusagen[0]?.klasse ?? ""} className={feld} />
           </div>
           <div className="sm:col-span-4"><button className={knopf}>Konditionen speichern</button></div>
+        </form>
+
+        <form action={vereinbarungSetzen} className="mt-6 pt-4 border-t border-stone-dark/50 grid sm:grid-cols-[1fr_auto] gap-4 items-end">
+          {hidden}
+          <div>
+            <label className={label}>Vereinbarung im Portal</label>
+            <select name="vereinbarung" defaultValue={k?.vereinbarung ?? "beeskow"} className={feld}>
+              <option value="beeskow">Spielregeln Beeskow (Retailtest)</option>
+              <option value="alexa">Partnervereinbarung Alexa, Linie StartUp (Entwurf)</option>
+            </select>
+            <p className="text-stone text-xs mt-1">
+              {k?.vereinbarung_angenommen_am
+                ? `Alexa angenommen: Stufe ${k.vereinbarung_stufe ?? "?"}, Fassung ${k.vereinbarung_version}${k.vereinbarung_version !== ALEXA_VERSION ? " (veraltet)" : ""}, ${new Date(k.vereinbarung_angenommen_am).toLocaleDateString("de-DE")}`
+                : "Alexa noch nicht angenommen."}{" "}
+              Braucht supabase/startup_lane_alexa_migration.sql.
+            </p>
+          </div>
+          <button className={knopf2}>Vereinbarung setzen</button>
         </form>
       </Abschnitt>
 

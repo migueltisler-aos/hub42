@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { aktuelleMarke, ladeArtikelAntraege, ladeKonditionen } from "@/lib/marke";
+import { aktuelleMarke, ladeArtikelAntraege, ladeKonditionen, vereinbarungFuer } from "@/lib/marke";
 import { euro, inCent } from "@/lib/abrechnung-model";
 import {
   FAIR,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/spielregeln";
 import { datum } from "../format";
 import DruckKnopf from "./DruckKnopf";
+import VereinbarungAlexa from "./VereinbarungAlexa";
 
 export const metadata: Metadata = { title: "Spielregeln" };
 export const dynamic = "force-dynamic";
@@ -41,10 +42,19 @@ function Absaetze({ text }: { text: Absatz[] }) {
  * Die Partnervereinbarung zum Lesen und Drucken. Öffentlich erreichbar, damit wir
  * den Link jeder Marke schicken können; eingeloggt füllt sich die Anlage mit den
  * Daten der Marke, sonst bleibt sie zum Ausfüllen auf Papier leer.
+ *
+ * Welche Vereinbarung: Marken mit vereinbarung = 'alexa' sehen die Partnervereinbarung
+ * Testkaufhaus Alexa mit Stufenwahl, alle anderen unverändert Beeskow.
+ * ?fassung=alexa zeigt die Alexa-Fassung als Vorschau (ohne Zusage, wenn sie nicht gilt).
  */
-export default async function Spielregeln() {
+export default async function Spielregeln({ searchParams }: { searchParams: Promise<{ fassung?: string }> }) {
+  const { fassung } = await searchParams;
   const m = await aktuelleMarke();
   const [k, artikel] = m ? await Promise.all([ladeKonditionen(m.brandId), ladeArtikelAntraege(m.brandId)]) : [null, []];
+  const alexaGilt = vereinbarungFuer(k) === "alexa";
+  if (alexaGilt || fassung === "alexa") {
+    return <VereinbarungAlexa m={alexaGilt ? m : null} k={alexaGilt ? k : null} artikel={alexaGilt ? artikel : []} />;
+  }
   const vt = k?.verkaufsteam ?? {};
   const wert = (v: string | null | undefined) => (v && v.trim() ? v : LEER);
   const anschrift = k ? [k.strasse, [k.plz, k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
