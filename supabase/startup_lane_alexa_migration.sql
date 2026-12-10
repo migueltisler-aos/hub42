@@ -73,7 +73,7 @@ alter table brand_lieferanmeldungen enable row level security;
 -- ── Testmarke „TEST BIFI StartUp“ auf die Alexa-Vereinbarung stellen ─────────
 -- Testlauf Funnel 261209. Legt die Konditionen-Zeile an, falls sie fehlt.
 insert into brand_konditionen (brand_id, vereinbarung, provision_pct, provision_basis)
-select id, 'alexa', 7.00, 'netto'
+select id, 'alexa', 7.00, 'brutto'
 from pipeline_brands
 where id::text like '99b7a182%'
 on conflict (brand_id) do update set vereinbarung = 'alexa';

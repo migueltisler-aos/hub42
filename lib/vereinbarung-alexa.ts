@@ -17,7 +17,7 @@
 
 import type { Absatz } from "./spielregeln";
 
-export const ALEXA_VERSION = "2026-12-09-entwurf-bifi";
+export const ALEXA_VERSION = "2026-12-10-entwurf-bifi";
 export const ALEXA_TITEL = "Partnervereinbarung Testkaufhaus Alexa";
 export const ALEXA_FASSUNG = "Entwurf zur Prüfung durch das BIFI, Stand 09.12.2026";
 export const ALEXA_ENTWURF = ALEXA_VERSION.includes("entwurf");
@@ -92,11 +92,7 @@ export const stufeLabel = (s: Stufe) =>
 /** Was BIFI oder Nutzer noch entscheiden müssen. Jede Zeile steht auch an ihrer Stelle im Text. */
 export const ALEXA_OFFEN: string[] = [
   "Juristische Prüfung der Vereinbarung vor dem ersten Einsatz (Funnel v2, offene Entscheidung 11).",
-  "Provision: 7 % auf den Nettoumsatz (5a, Website) oder auf den Bruttoverkaufspreis wie in Beeskow (offene Entscheidung 2).",
-  "Anrechnung der bezahlten Gebühr beim Wechsel in eine höhere Stufe (Nr. 7, offene Entscheidung 4).",
   "Lieferadresse im Alexa und spätester Liefertermin (Anlage, offene Entscheidung 10).",
-  "Rückversand nach regulärem Laufzeitende: wer zahlt (Nr. 17, offene Entscheidung 7).",
-  "Fälligkeit der Teilnahmegebühr: 5a sagt „fällig mit Zusage“, Nr. 18 verschiebt den Laufzeitbeginn; Zahlungsweg und Rechnung fehlen.",
   "Fair-verteilt-Tabelle: 5a nennt nur die Themen, die Zeilen sind aus den Regeln 1 bis 19 abgeleitet und brauchen Freigabe.",
 ];
 
@@ -119,7 +115,7 @@ export const ALEXA_VERSPRECHEN: Absatz[] = [
 export const ALEXA_FAIR: { thema: string; wir: string; du: string }[] = [
   { thema: "Ware", wir: "Wir lagern und verkaufen sorgfältig, Eigentum bleibt bei dir", du: "Du lieferst verkaufsfertige Ware mit allen Pflichtangaben" },
   { thema: "Preis", wir: "Wir verkaufen zu deinem Preis, Rabatte nur mit deiner Zustimmung", du: "Du legst den Verkaufspreis inkl. USt fest und meldest Änderungen 7 Tage vorher im Portal" },
-  { thema: "Kosten", wir: "Regalplatz und Leistung nach deiner Stufe, Zahlungsabwicklung und Tastings in der Provision enthalten", du: "Du zahlst die Teilnahmegebühr deiner Stufe und 7 % Provision und trägst den Versand bis in den Laden" },
+  { thema: "Kosten", wir: "Regalplatz und Leistung nach deiner Stufe, Zahlungsabwicklung und Tastings in der Provision enthalten", du: "Du überweist die Teilnahmegebühr deiner Stufe vorab, zahlst 7 % Provision auf den Bruttoverkaufspreis und trägst den Versand bis in den Laden" },
   { thema: "Geld", wir: "Abrechnung bis zum 10. des Folgemonats, Erlös abzüglich Provision", du: "Du wählst: Gutschrift von uns oder Rechnung von dir" },
   { thema: "Verkauf", wir: "Tastings kostenlos, in der Provision enthalten", du: "Du stellst die Probierware" },
   { thema: "Schwund", wir: "Über 2 % je Quartal ersetzen wir je Stück 50 % des Verkaufspreises, höchstens 25 €", du: "Du trägst bis zu 2 % der gelieferten Menge je Quartal und Bruch durch unzureichende Verpackung" },
@@ -135,12 +131,11 @@ export const ALEXA_REGELN: { titel: string; text: Absatz[] }[] = [
   {
     titel: "Vergütung",
     text: [
-      "Teilnahmegebühr nach der Stufe in der Anlage, fällig mit Zusage. Dazu 7 % Provision auf den Nettoumsatz, Zahlungsabwicklung inklusive. Alle Beträge zzgl. USt.",
-      "[OFFEN: Nettoumsatz oder Bruttoverkaufspreis als Basis der Provision; Zahlungsweg der Teilnahmegebühr.]",
+      "Teilnahmegebühr nach der Stufe in der Anlage, fällig mit Zusage und vorab per Überweisung. Dazu 7 % Provision auf den Bruttoverkaufspreis, Zahlungsabwicklung inklusive. Teilnahmegebühr zzgl. USt.",
     ],
   },
   { titel: "Leistung je Stufe", text: ["Stufe 01: Regalplatz, Verkauf, wöchentliche Verkaufszahlen im Portal. Stufe 02: dazu monatliche Auswertung des BIFI, Zwischenbericht nach 3 Monaten, Abschlussreport; die besten 10 % stellt das BIFI seinem Beirat vor. Stufe 03: dazu Promotion vor Ort, Coaching, Begleitung bei Listungsgesprächen."] },
-  { titel: "Wechsel", text: ["Du kannst jederzeit in eine höhere Stufe wechseln. [OFFEN: Wird die bezahlte Gebühr der unteren Stufe angerechnet? Vorschlag: ja.]"] },
+  { titel: "Wechsel", text: ["Du kannst jederzeit in eine höhere Stufe wechseln. Die bezahlte Gebühr der unteren Stufe rechnen wir an."] },
   { titel: "Abrechnung", text: ["Bis zum 10. des Folgemonats bekommst du die Abrechnung mit allen Verkäufen und den Erlös abzüglich Provision, als Gutschrift oder gegen deine Rechnung, du wählst in der Anlage."] },
   { titel: "Lieferung und Ware", text: ["Du trägst Versand und Transportrisiko bis in den Laden. Jedes Produkt braucht die Pflichtangaben nach LMIV (Lebensmittel), GPSR und eine LUCID-Registrierung. Du haftest für Qualität, Kennzeichnung und Produktsicherheit."] },
   { titel: "Nachschub und MHD", text: ["Wir melden niedrigen Bestand im Portal, du lieferst innerhalb von 7 Tagen nach. Ware mit MHD melden wir 4 Wochen vor Ablauf, du entscheidest: Abholung oder Abverkauf reduziert."] },
@@ -154,7 +149,6 @@ export const ALEXA_REGELN: { titel: string; text: Absatz[] }[] = [
     titel: "Ende und Rückversand",
     text: [
       "Wer beendet, zahlt. Endet die Laufzeit regulär oder kündigst du, holst du die Ware ab oder zahlst den Rückversand. Kündigen wir, schließen den Laden oder nehmen ein Produkt raus, zahlen wir.",
-      "[OFFEN: Rückversand nach regulärem Laufzeitende, Beeskow zahlte ihn.]",
     ],
   },
   { titel: "Wenn die Eröffnung sich verschiebt", text: ["Wir sagen dir sofort Bescheid. Die Laufzeit beginnt erst mit dem Regalstart. Findet sie nicht statt, bekommst du die Teilnahmegebühr zurück."] },

@@ -189,7 +189,7 @@ export function monatsmail01(d: Monat01Daten): MailVorschau {
   const bloecke: Block[] = [
     gruss(d.vorname),
     `im ${m} hat ${d.produkt} ${d.stueck} Mal verkauft, das sind ${betragDe(d.erloesCt)} € für dich. Die Gutschrift liegt im Portal.`,
-    "Was die Zahl nicht zeigt: wer kauft, warum und ob der Preis passt. Das wertet das BIFI in Stufe 02 aus. Wechselst du jetzt, hast du den Bericht vor deinem Listungsgespräch. [OFFEN: Die 390 € rechnen wir an.]",
+    "Was die Zahl nicht zeigt: wer kauft, warum und ob der Preis passt. Das wertet das BIFI in Stufe 02 aus. Wechselst du jetzt, hast du den Bericht vor deinem Listungsgespräch. Die 390 € rechnen wir an.",
     { vor: "Wechseln per Klick: ", link: d.wechselLink },
     "Ralf",
   ];
