@@ -17,7 +17,7 @@
 
 import type { Absatz } from "./spielregeln";
 
-export const ALEXA_VERSION = "2026-12-10c-entwurf-bifi";
+export const ALEXA_VERSION = "2026-12-10d-entwurf-bifi";
 /** Interner Name der Fassung (Admin, Prüfansicht). Marken lesen ALEXA_SEITENTITEL. */
 export const ALEXA_TITEL = "Partnervereinbarung Testkaufhaus Alexa";
 /** Was Marken sehen: Menü „Vertrag“, Seitentitel und Überschrift. */
@@ -52,7 +52,7 @@ export interface Stufe {
   empfohlen: boolean;
 }
 
-/** Reihenfolge = Reihenfolge der Anzeige: die Mitte zuerst und empfohlen, das Kleine als Mitnehmer, 03 nur als Hinweis. */
+/** 02 ist empfohlen, 01 der Mitnehmer, 03 nur Hinweis. Angezeigt werden sie 01, 02, 03, mit 02 in der Mitte (ZusageForm). */
 export const STUFEN: Stufe[] = [
   {
     id: "02",
@@ -111,6 +111,9 @@ export function rechnungsBetrag(neu: Stufe, bisher: Stufe | null): { eur: number
   };
 }
 
+/** Ein Produkt, mehrere Varianten; Anlieferung ein Umkarton je Produkt (Nutzer, 10.12.2026). */
+export const PRODUKT_REGEL = "Ein Produkt kann mehrere Varianten haben, zum Beispiel Sorten. Je Produkt lieferst du einen Umkarton an.";
+
 /** Was BIFI oder Nutzer noch entscheiden müssen. Jede Zeile steht auch an ihrer Stelle im Text. */
 export const ALEXA_OFFEN: string[] = [
   "Juristische Prüfung der Vereinbarung vor dem ersten Einsatz (Funnel v2, offene Entscheidung 11).",
@@ -156,10 +159,10 @@ export const ALEXA_REGELN: { titel: string; text: Absatz[] }[] = [
       "Teilnahmegebühr nach der Stufe in der Anlage, fällig mit Zusage und vorab per Überweisung. Dazu 7 % Provision auf den Bruttoverkaufspreis, Zahlungsabwicklung inklusive. Teilnahmegebühr zzgl. USt.",
     ],
   },
-  { titel: "Leistung je Stufe", text: ["Stufe 01: Regalplatz, Verkauf, wöchentliche Verkaufszahlen im Portal. Stufe 02: dazu monatliche Auswertung des BIFI, Zwischenbericht nach 3 Monaten, Abschlussreport; die besten 10 % stellt das BIFI seinem Beirat vor. Stufe 03: dazu Promotion vor Ort, Coaching, Begleitung bei Listungsgesprächen."] },
+  { titel: "Leistung je Stufe", text: ["Stufe 01: Regalplatz, Verkauf, wöchentliche Verkaufszahlen im Portal. Stufe 02: dazu monatliche Auswertung des BIFI, Zwischenbericht nach 3 Monaten, Abschlussreport; die besten 10 % stellt das BIFI seinem Beirat vor. Stufe 03: dazu Promotion vor Ort, Coaching, Begleitung bei Listungsgesprächen. Ein Produkt kann mehrere Varianten haben, zum Beispiel Sorten."] },
   { titel: "Wechsel", text: ["Du kannst jederzeit in eine höhere Stufe wechseln. Die bezahlte Gebühr der unteren Stufe rechnen wir an."] },
   { titel: "Abrechnung", text: ["Bis zum 10. des Folgemonats bekommst du die Abrechnung mit allen Verkäufen und den Erlös abzüglich Provision, als Gutschrift oder gegen deine Rechnung, du wählst in der Anlage."] },
-  { titel: "Lieferung und Ware", text: ["Du trägst Versand und Transportrisiko bis in den Laden. Jedes Produkt braucht die Pflichtangaben nach LMIV (Lebensmittel), GPSR und eine LUCID-Registrierung. Du haftest für Qualität, Kennzeichnung und Produktsicherheit."] },
+  { titel: "Lieferung und Ware", text: ["Du trägst Versand und Transportrisiko bis in den Laden. Je Produkt lieferst du einen Umkarton an. Jedes Produkt braucht die Pflichtangaben nach LMIV (Lebensmittel), GPSR und eine LUCID-Registrierung. Du haftest für Qualität, Kennzeichnung und Produktsicherheit."] },
   { titel: "Nachschub und MHD", text: ["Wir melden niedrigen Bestand im Portal, du lieferst innerhalb von 7 Tagen nach. Ware mit MHD melden wir 4 Wochen vor Ablauf, du entscheidest: Abholung oder Abverkauf reduziert."] },
   { titel: "Schwund", text: ["Du trägst bis zu 2 % der gelieferten Menge je Quartal. Darüber ersetzen wir je Stück 50 % des Verkaufspreises, höchstens 25 €. Bruch durch unzureichende Verpackung trägst du."] },
   { titel: "Haftung", text: ["Sorgfalt eines ordentlichen Kaufmanns; unbegrenzt bei Vorsatz, grober Fahrlässigkeit und Verletzung von Leben, Körper, Gesundheit; sonst nur für wesentliche Pflichten, begrenzt auf den typischen Schaden."] },
