@@ -1,6 +1,6 @@
 /* Onboarding-Checkliste der Linie StartUp im Alexa (Funnel v2, Abschnitt 6
  * „Portal, Startseite“). Rein rechnend, ohne Datenbank, damit testbar.
- * Die Texte der Schritte sind wörtlich aus dem Funnel-Dokument. */
+ * Reihenfolge seit 10.12.2026: zuerst die Zusage, danach die Datenarbeit. */
 
 import { ALEXA_EROEFFNUNG, ALEXA_VERSION, stufe } from "./vereinbarung-alexa";
 
@@ -29,6 +29,8 @@ export interface OnboardingSchritt {
   href: string;
   seite: string;
   erledigt: boolean;
+  /** Erst nach der Zusage dran: in der Checkliste ohne Link. */
+  gesperrt: boolean;
   stand: string;
 }
 
@@ -57,71 +59,89 @@ export function onboardingSchritte(e: OnboardingEingabe): OnboardingSchritt[] {
     ohneEan && `${ohneEan} ohne EAN`,
     ohnePreis && `${ohnePreis} ohne Verkaufspreis`,
     ohneFoto && `${ohneFoto} ohne Foto`,
-    vtAntworten < VERKAUFSTEAM_MIN && `${vtAntworten} von ${VERKAUFSTEAM_MIN} Sätzen fürs Verkaufsteam`,
   ].filter(Boolean) as string[];
   const produkteOk = p.length > 0 && produkteLuecken.length === 0;
+  const vtOk = vtAntworten >= VERKAUFSTEAM_MIN;
 
   const angenommen = Boolean(k?.vereinbarung_angenommen_am) && k?.vereinbarung_version === ALEXA_VERSION;
   const s = stufe(k?.vereinbarung_stufe);
-  const vertragStand = angenommen
-    ? `Angenommen${s ? `, Stufe ${s.id} ${s.name}` : ""}`
+  const zusageStand = angenommen
+    ? `Zugesagt${s ? `, Stufe ${s.id} ${s.name}` : ""}`
     : k?.vereinbarung_angenommen_am
-      ? "Neue Fassung, bitte noch einmal annehmen"
+      ? "Neue Fassung, bitte noch einmal zusagen"
       : "Offen";
 
   const bankOk = Boolean(k?.iban && k?.kontoinhaber);
   const letzte = e.lieferungen[0];
 
+  // Zuerst die Zusage, danach die Datenarbeit: vor der Zusage ist kein späterer Schritt offen anklickbar.
+  const nachZusage = (x: Omit<OnboardingSchritt, "gesperrt">): OnboardingSchritt => ({ ...x, gesperrt: !angenommen });
+
   return [
     {
       nr: 1,
+      titel: "Zusagen.",
+      text: "Stufe wählen, Vertrag annehmen, ein Klick.",
+      href: "/marke/spielregeln#zusage",
+      seite: "Vertrag",
+      erledigt: angenommen,
+      gesperrt: false,
+      stand: zusageStand,
+    },
+    nachZusage({
+      nr: 2,
       titel: "Deine Daten prüfen.",
       text: "Firma, Ansprechperson, USt.",
       href: "/marke/daten",
       seite: "Stammdaten",
       erledigt: datenFehlt.length === 0,
       stand: datenFehlt.length === 0 ? "Erledigt" : `Fehlt: ${datenFehlt.join(", ")}`,
-    },
-    {
-      nr: 2,
+    }),
+    nachZusage({
+      nr: 3,
       titel: "Produkte anlegen.",
-      text: "EAN, Verkaufspreis, Foto, drei Sätze fürs Verkaufsteam.",
-      href: p.length === 0 || ohneEan || ohnePreis || ohneFoto ? "/marke/artikel" : "/marke/daten#verkaufsteam",
+      text: "EAN, Verkaufspreis, Foto.",
+      href: "/marke/artikel",
       seite: "Artikel",
       erledigt: produkteOk,
       stand:
         p.length === 0
           ? "Noch kein Produkt"
           : `${p.length} ${p.length === 1 ? "Produkt" : "Produkte"}${produkteLuecken.length ? `, ${produkteLuecken.join(", ")}` : ", vollständig"}`,
-    },
-    {
-      nr: 3,
-      titel: "Vertrag annehmen.",
-      text: "Spielregeln lesen, Stufe bestätigen, ein Klick.",
-      href: "/marke/spielregeln#zusage",
-      seite: "Vertrag & Regal",
-      erledigt: angenommen,
-      stand: vertragStand,
-    },
-    {
+    }),
+    nachZusage({
       nr: 4,
       titel: "Bankverbindung eintragen.",
-      text: "Hierhin gehen deine 93 %.",
+      text: "Hierhin gehen deine 93 %. Dazu: Gutschrift von uns oder Rechnung von dir.",
       href: "/marke/daten#bank",
       seite: "Stammdaten",
       erledigt: bankOk,
       stand: bankOk ? "Erledigt" : "Offen",
-    },
-    {
+    }),
+    nachZusage({
       nr: 5,
+      titel: "Fürs Verkaufsteam.",
+      text: "Wie wir verkosten und was wir über dein Produkt erzählen.",
+      href: "/marke/verkaufsteam",
+      seite: "Verkaufsteam",
+      erledigt: vtOk,
+      stand: vtOk ? `${vtAntworten} Antworten` : `${vtAntworten} von mindestens ${VERKAUFSTEAM_MIN} Antworten`,
+    }),
+    nachZusage({
+      nr: 6,
       titel: "Lieferung anmelden.",
       text: "Datum und Anzahl Kartons, Kühlware einen Tag vorher.",
       href: "/marke/lieferung",
       seite: "Lieferung",
       erledigt: Boolean(letzte),
       stand: letzte ? `Angemeldet für ${deDatum(letzte.liefertag)}, ${letzte.kartons} ${letzte.kartons === 1 ? "Karton" : "Kartons"}` : "Offen",
-    },
+    }),
   ];
+}
+
+/** Hat die Marke der aktuellen Fassung zugesagt? Steuert /marke/start. */
+export function zusageAktuell(k: OnboardingEingabe["konditionen"]): boolean {
+  return Boolean(k?.vereinbarung_angenommen_am) && k?.vereinbarung_version === ALEXA_VERSION;
 }
 
 /** Ganze Tage bis zur Eröffnung, Berliner Datum, nie negativ. */

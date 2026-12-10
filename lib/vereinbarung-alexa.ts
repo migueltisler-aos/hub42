@@ -17,12 +17,18 @@
 
 import type { Absatz } from "./spielregeln";
 
-export const ALEXA_VERSION = "2026-12-10b-entwurf-bifi";
+export const ALEXA_VERSION = "2026-12-10c-entwurf-bifi";
+/** Interner Name der Fassung (Admin, Prüfansicht). Marken lesen ALEXA_SEITENTITEL. */
 export const ALEXA_TITEL = "Partnervereinbarung Testkaufhaus Alexa";
-export const ALEXA_FASSUNG = "Entwurf zur Prüfung durch das BIFI, Stand 09.12.2026";
+/** Was Marken sehen: Menü „Vertrag“, Seitentitel und Überschrift. */
+export const ALEXA_NAME = "Vertrag";
+export const ALEXA_SEITENTITEL = "Dein Vertrag: Testkaufhaus Alexa";
+export const ALEXA_STAND = "10.12.2026";
+/** Nur in der Prüfansicht (?fassung=alexa&pruefung=1). Marken sehen „Stand …“. */
+export const ALEXA_FASSUNG = `Entwurf zur Prüfung durch das BIFI, Stand ${ALEXA_STAND}`;
 export const ALEXA_ENTWURF = ALEXA_VERSION.includes("entwurf");
 export const ALEXA_ZUSTIMMUNG_TEXT =
-  "Ich habe die Spielregeln der Partnervereinbarung gelesen und nehme sie mit der gewählten Stufe für meine Marke an.";
+  "Ich habe den Vertrag mit den Regeln 1 bis 19 gelesen und nehme ihn mit der gewählten Stufe für meine Marke an.";
 
 /** Eröffnung im Alexa. Nach außen nur „Ostern 2027“, der Tag dient dem Countdown im Portal (offer.md, Angebotsrahmen). */
 export const ALEXA_EROEFFNUNG = "2027-03-28";
@@ -88,6 +94,22 @@ export const stufe = (id: string | null | undefined) => STUFEN.find((s) => s.id 
 export const STUFE_VORAUSWAHL: StufeId = "02";
 export const stufeLabel = (s: Stufe) =>
   `Stufe ${s.id} ${s.name}, ${s.gebuehr_eur.toLocaleString("de-DE")} € + 7 % Provision`;
+
+/** Teilnahmegebühr als Text, zzgl. USt (Regel 5). */
+export const gebuehrText = (eur: number) => `${eur.toLocaleString("de-DE")} € zzgl. USt`;
+
+/**
+ * Was wir nach einer Zusage in Rechnung stellen. Beim Wechsel nach oben rechnen wir die
+ * Gebühr der unteren Stufe an (Regel 7), deshalb steht dann die Differenz da.
+ */
+export function rechnungsBetrag(neu: Stufe, bisher: Stufe | null): { eur: number; text: string } {
+  if (!bisher || bisher.gebuehr_eur >= neu.gebuehr_eur) return { eur: neu.gebuehr_eur, text: gebuehrText(neu.gebuehr_eur) };
+  const eur = neu.gebuehr_eur - bisher.gebuehr_eur;
+  return {
+    eur,
+    text: `${gebuehrText(eur)} (${neu.gebuehr_eur.toLocaleString("de-DE")} € abzüglich ${bisher.gebuehr_eur.toLocaleString("de-DE")} € aus Stufe ${bisher.id}, sofern bezahlt)`,
+  };
+}
 
 /** Was BIFI oder Nutzer noch entscheiden müssen. Jede Zeile steht auch an ihrer Stelle im Text. */
 export const ALEXA_OFFEN: string[] = [
@@ -160,4 +182,10 @@ export const ALEXA_ANLAGE = {
   regalstart: `ab Eröffnung zu ${ALEXA_EROEFFNUNG_TEXT}`,
   lieferadresse: "[OFFEN: Lieferadresse Alexa]",
   lieferfrist: "[OFFEN: spätester Liefertermin]",
+};
+
+/** Was eine Marke statt einer offenen Stelle liest. Die [OFFEN]-Fassung sieht nur die Prüfansicht. */
+export const ALEXA_ANLAGE_MARKE = {
+  lieferadresse: "nennen wir dir mit der Lieferanmeldung",
+  lieferfrist: "nennen wir dir mit der Lieferanmeldung",
 };
