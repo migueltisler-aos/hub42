@@ -338,12 +338,12 @@ export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormDat
 
   const betrag = rechnungsBetrag(gewaehlt!, stufeVon(bisher));
   await teamBenachrichtigen(
-    `Marken-Portal: ${m.brandName} hat die Partnervereinbarung Alexa angenommen, Stufe ${gewaehlt!.id} ${gewaehlt!.name}${bisher ? ` (Wechsel von ${bisher})` : ""}. Rechnung stellen: ${betrag.text}.`
+    `Marken-Portal: ${m.brandName} hat die Partnervereinbarung Alexa angenommen, Stufe ${gewaehlt!.id} ${gewaehlt!.name}${bisher ? ` (Wechsel von ${bisher})` : ""}. Rechnung über ${betrag.text} 14 Tage vor dem Regalstart stellen.`
   );
   revalidatePath("/marke", "layout");
   return {
     ok: true,
-    meldung: `Zugesagt: Stufe ${gewaehlt!.id} ${gewaehlt!.name}. Die Rechnung über ${betrag.text} kommt per Mail, du überweist vorab.`,
+    meldung: `Zugesagt: Stufe ${gewaehlt!.id} ${gewaehlt!.name}. Die Rechnung über ${betrag.text} bekommst du 14 Tage vor dem Start, du überweist vorab.`,
     stamp: Date.now(),
   };
 }

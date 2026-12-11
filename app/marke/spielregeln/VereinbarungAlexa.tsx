@@ -167,7 +167,7 @@ export default function VereinbarungAlexa({
               </tbody>
             </table>
           </div>
-          <p>Die Rechnung kommt per Mail, du überweist vorab.</p>
+          <p>Die Rechnung bekommst du 14 Tage vor dem Start, du überweist vorab.</p>
           <p>
             <Link href="/marke/daten" className="mp-knopf">Weiter zu Schritt 2: Deine Daten</Link>
           </p>

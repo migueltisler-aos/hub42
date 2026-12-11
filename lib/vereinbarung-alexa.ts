@@ -17,13 +17,13 @@
 
 import type { Absatz } from "./spielregeln";
 
-export const ALEXA_VERSION = "2026-12-10d-entwurf-bifi";
+export const ALEXA_VERSION = "2026-12-11-entwurf-bifi";
 /** Interner Name der Fassung (Admin, Prüfansicht). Marken lesen ALEXA_SEITENTITEL. */
 export const ALEXA_TITEL = "Partnervereinbarung Testkaufhaus Alexa";
 /** Was Marken sehen: Menü „Vertrag“, Seitentitel und Überschrift. */
 export const ALEXA_NAME = "Vertrag";
 export const ALEXA_SEITENTITEL = "Dein Vertrag: Testkaufhaus Alexa";
-export const ALEXA_STAND = "10.12.2026";
+export const ALEXA_STAND = "11.12.2026";
 /** Nur in der Prüfansicht (?fassung=alexa&pruefung=1). Marken sehen „Stand …“. */
 export const ALEXA_FASSUNG = `Entwurf zur Prüfung durch das BIFI, Stand ${ALEXA_STAND}`;
 export const ALEXA_ENTWURF = ALEXA_VERSION.includes("entwurf");
@@ -156,7 +156,7 @@ export const ALEXA_REGELN: { titel: string; text: Absatz[] }[] = [
   {
     titel: "Vergütung",
     text: [
-      "Teilnahmegebühr nach der Stufe in der Anlage, fällig mit Zusage und vorab per Überweisung. Dazu 7 % Provision auf den Bruttoverkaufspreis, Zahlungsabwicklung inklusive. Teilnahmegebühr zzgl. USt.",
+      "Teilnahmegebühr nach der Stufe in der Anlage. Die Rechnung stellen wir 14 Tage vor dem Regalstart, du überweist vorab. Dazu 7 % Provision auf den Bruttoverkaufspreis, Zahlungsabwicklung inklusive. Teilnahmegebühr zzgl. USt.",
     ],
   },
   { titel: "Leistung je Stufe", text: ["Stufe 01: Regalplatz, Verkauf, wöchentliche Verkaufszahlen im Portal. Stufe 02: dazu monatliche Auswertung des BIFI, Zwischenbericht nach 3 Monaten, Abschlussreport; die besten 10 % stellt das BIFI seinem Beirat vor. Stufe 03: dazu Promotion vor Ort, Coaching, Begleitung bei Listungsgesprächen. Ein Produkt kann mehrere Varianten haben, zum Beispiel Sorten."] },
