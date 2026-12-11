@@ -119,7 +119,7 @@ export default function ZusageForm({
               <tr>
                 <th scope="row">Stufe</th>
                 <td>
-                  {gewaehlt ? `Stufe ${gewaehlt.id} ${gewaehlt.name}, Teilnahmegebühr ${gebuehrText(gewaehlt.gebuehr_eur)}, vorab per Überweisung, dazu 7 % Provision` : "–"}
+                  {gewaehlt ? `Stufe ${gewaehlt.id} ${gewaehlt.name}, Teilnahmegebühr ${gebuehrText(gewaehlt.gebuehr_eur)}, Rechnung 14 Tage vor dem Start, vorab per Überweisung, dazu 7 % Provision` : "–"}
                 </td>
               </tr>
               <tr>
@@ -149,7 +149,7 @@ export default function ZusageForm({
             </label>
             {f.zustimmung && <small className="mp-fehler">{f.zustimmung}</small>}
             <p className="mp-leise" style={{ fontSize: 13 }}>
-              Nach der Zusage schicken wir dir die Rechnung über die Teilnahmegebühr per Mail, du überweist vorab. Danach trägst du deine Daten,
+              Die Rechnung über die Teilnahmegebühr bekommst du 14 Tage vor dem Start, du überweist vorab. Nach der Zusage trägst du deine Daten,
               Produkte und Bankverbindung ein.
             </p>
             <div className="mp-aktionen">
