@@ -57,17 +57,20 @@ export async function sendMail({
   subject,
   text,
   fromName,
+  absender,
 }: {
   to: string;
   subject: string;
   text: string;
   /** Pipeline-Login-Name — bestimmt, welches Postfach tatsächlich sendet. */
   fromName: string;
+  /** Angezeigter Absendername, Standard „<fromName> · Hub42“. */
+  absender?: string;
 }): Promise<void> {
   const config = getConfigFor(fromName);
 
   await getTransporter(config).sendMail({
-    from: `"${fromName} · Hub42" <${config.fromEmail}>`,
+    from: `"${absender ?? `${fromName} · Hub42`}" <${config.fromEmail}>`,
     to,
     subject,
     text,

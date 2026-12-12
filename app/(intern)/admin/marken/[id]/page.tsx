@@ -6,6 +6,7 @@ import {
   artikelEntscheiden,
   einladen,
   entziehen,
+  zugangslinkNeu,
   fotoHochladen,
   konditionenSpeichern,
   satzSetzen,
@@ -15,6 +16,7 @@ import {
   vereinbarungSetzen,
 } from "../actions";
 import { ALEXA_VERSION } from "@/lib/vereinbarung-alexa";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,13 @@ export default async function MarkeIntern({
   const cmAusZusagen = d.zusagen.reduce((a, z) => a + Number(z.regal_cm ?? 0), 0);
   const offen = d.antraege.filter((a) => a.status === "eingereicht");
   const eingeladen = new Set(d.nutzer.map((n) => n.email.toLowerCase()));
+  const { data: linkListe } = await getSupabaseAdmin()
+    .from("brand_zugangslinks")
+    .select("user_id, gueltig_bis, benutzt_anzahl, zuletzt_benutzt_am")
+    .eq("brand_id", id)
+    .is("widerrufen_am", null)
+    .gt("gueltig_bis", new Date().toISOString());
+  const linkVon = new Map((linkListe ?? []).map((l) => [l.user_id as string, l]));
   const hidden = <input type="hidden" name="brand_id" value={id} />;
 
   return (
@@ -85,11 +94,25 @@ export default async function MarkeIntern({
                     {n.letzter_login ? `zuletzt ${new Date(n.letzter_login).toLocaleDateString("de-DE")}` : "noch nie eingeloggt"}
                   </span>
                 </span>
-                <form action={entziehen}>
-                  {hidden}
-                  <input type="hidden" name="user_id" value={n.user_id} />
-                  <button className={knopf2}>Entziehen</button>
-                </form>
+                <span className="flex flex-wrap items-center justify-end gap-2">
+                  <span className="text-stone text-xs">
+                    {linkVon.get(n.user_id)
+                      ? `Link gültig bis ${new Date(linkVon.get(n.user_id)!.gueltig_bis).toLocaleDateString("de-DE")}, ${linkVon.get(n.user_id)!.benutzt_anzahl}× benutzt`
+                      : "kein gültiger Link"}
+                  </span>
+                  <form action={zugangslinkNeu}>
+                    {hidden}
+                    <input type="hidden" name="user_id" value={n.user_id} />
+                    <input type="hidden" name="email" value={n.email} />
+                    <button className={knopf2} name="art" value="schicken">Neuen Link schicken</button>
+                    <button className={`${knopf2} ml-2`} name="art" value="anzeigen">Neuen Link anzeigen</button>
+                  </form>
+                  <form action={entziehen}>
+                    {hidden}
+                    <input type="hidden" name="user_id" value={n.user_id} />
+                    <button className={knopf2}>Entziehen</button>
+                  </form>
+                </span>
               </li>
             ))}
           </ul>
@@ -114,7 +137,7 @@ export default async function MarkeIntern({
             </div>
             <button className={knopf}>Einladen</button>
           </form>
-          <p className="text-stone text-xs">Die Marke bekommt einen Login-Link per Mail. Ohne Einladung kann sich niemand anmelden.</p>
+          <p className="text-stone text-xs">Die Marke bekommt einen Login-Link per Mail. Ohne Einladung kann sich niemand anmelden. Ein Zugangslink gilt 14 Tage und mehrfach; ein neuer macht den alten ungültig. „Anzeigen“ zum Einfügen in ein Angebot.</p>
         </div>
       </Abschnitt>
 

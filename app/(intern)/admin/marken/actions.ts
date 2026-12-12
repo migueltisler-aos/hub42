@@ -14,6 +14,7 @@ import {
   zugangEinladen,
   zugangEntziehen,
 } from "@/lib/marken-admin";
+import { datumDe, zugangslinkErzeugen, zugangslinkSenden } from "@/lib/zugangslink";
 
 const t = (fd: FormData, k: string) => {
   const v = fd.get(k);
@@ -43,6 +44,30 @@ export async function einladen(fd: FormData) {
       ? `Zugang angelegt, aber die Login-Mail ging nicht raus: ${r.mailFehler}`
       : `Zugang für ${email} angelegt, Login-Link ist unterwegs.`
   );
+}
+
+/** Zugangslink (14 Tage) für eine eingeladene Person: schicken oder nur anzeigen, ältere Links werden ungültig. */
+export async function zugangslinkNeu(fd: FormData) {
+  const brandId = t(fd, "brand_id");
+  const email = t(fd, "email");
+  const basisUrl = await siteUrl();
+  const { url, gueltigBis } = await zugangslinkErzeugen({
+    brandId,
+    userId: t(fd, "user_id"),
+    email,
+    basisUrl,
+    von: await wer(),
+    ziel: t(fd, "ziel") || undefined,
+  });
+  if (t(fd, "art") === "anzeigen") {
+    zurueck(brandId, `Neuer Zugangslink für ${email}, gültig bis ${datumDe(gueltigBis)}: ${url}`);
+  }
+  try {
+    await zugangslinkSenden({ an: email, url, gueltigBis, basisUrl });
+  } catch (e) {
+    zurueck(brandId, `Link erzeugt, aber die Mail ging nicht raus (${e instanceof Error ? e.message : "Fehler"}). Link: ${url}`);
+  }
+  zurueck(brandId, `Zugangslink an ${email} geschickt, gültig bis ${datumDe(gueltigBis)}.`);
 }
 
 export async function entziehen(fd: FormData) {
