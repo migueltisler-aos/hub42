@@ -29,7 +29,7 @@ const passt = (pathname: string, pfad: string) => pathname === pfad || pathname.
 
 /** Marken-Portal: eigener Login (Supabase Auth, Magic Link), nie das Team-Passwort. */
 // Spielregeln sind öffentlich: wir schicken den Link jeder Marke, auch vor der Einladung.
-const MARKE_OFFEN = ["/marke/login", "/marke/auth", "/marke/spielregeln"];
+const MARKE_OFFEN = ["/marke/login", "/marke/auth", "/marke/zugang", "/marke/registrieren", "/marke/spielregeln"];
 
 async function markenPortal(request: NextRequest) {
   const { pathname } = request.nextUrl;

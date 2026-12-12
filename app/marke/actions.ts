@@ -15,6 +15,9 @@ import {
 } from "@/lib/abrechnung-model";
 import { teamBenachrichtigen } from "@/lib/marke-benachrichtigung";
 import { artikelFreigeben } from "@/lib/marken-admin";
+import { zugangslinkErzeugen, zugangslinkSenden, zugangZuEmail } from "@/lib/zugangslink";
+import { registrierungAbschliessen, registrierungAnfordern } from "@/lib/registrierung";
+import { redirect } from "next/navigation";
 
 export interface FormStatus {
   ok: boolean;
@@ -44,18 +47,40 @@ export async function loginAnfordern(_prev: FormStatus | null, fd: FormData): Pr
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return { ok: false, meldung: "Bitte eine gültige E-Mail-Adresse eingeben.", stamp: Date.now() };
   }
-  const sb = await getSupabaseMarke();
-  // shouldCreateUser: false – nur eingeladene Adressen bekommen einen Link.
-  await sb.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: false, emailRedirectTo: `${await herkunft()}/marke/auth/confirm` },
-  });
+  // Eigener Zugangslink, 14 Tage gültig, aus Ralfs Postfach (lib/zugangslink.ts). Nur eingeladene
+  // Adressen bekommen einen. Geht der Versand schief, bleibt der Login-Link von Supabase als Rückfall.
+  const zugang = await zugangZuEmail(email).catch(() => null);
+  if (zugang) {
+    const basisUrl = await herkunft();
+    try {
+      const { url, gueltigBis } = await zugangslinkErzeugen({ ...zugang, basisUrl, von: "Login-Seite" });
+      await zugangslinkSenden({ an: email, url, gueltigBis, basisUrl });
+    } catch (e) {
+      console.error("zugangslink:", e);
+      const sb = await getSupabaseMarke();
+      await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${basisUrl}/marke/auth/confirm` } });
+    }
+  } else {
+    // Unbekannte Adresse: Registrierungslink an genau diese Adresse (lib/registrierung.ts).
+    await registrierungAnfordern(email, await herkunft()).catch((e) => console.error("registrierung:", e));
+  }
   // Immer dieselbe Antwort, damit niemand ausprobieren kann, welche Adressen es gibt.
   return {
     ok: true,
-    meldung: "Wenn die Adresse bei uns hinterlegt ist, kommt in wenigen Minuten ein Login-Link. Bitte auch im Spam-Ordner nachsehen.",
+    meldung: "In wenigen Minuten kommt ein Link von Ralf. Er gilt 14 Tage. Ist deine Adresse neu bei uns, legst du darüber deinen Zugang an. Bitte auch im Spam-Ordner nachsehen.",
     stamp: Date.now(),
   };
+}
+
+export async function registrieren(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
+  const marke = s(fd, "marke");
+  const name = s(fd, "name");
+  const roh = s(fd, "website");
+  const website = roh && /^https?:\/\/\S+\.\S+/.test(roh) ? roh : null;
+  if (!marke || !name) return { ok: false, meldung: "Bitte Marke und Namen angeben.", stamp: Date.now() };
+  const r = await registrierungAbschliessen(s(fd, "token") ?? "", { marke: marke.slice(0, 120), name: name.slice(0, 120), website });
+  if (!r.ok) return { ok: false, meldung: r.meldung, stamp: Date.now() };
+  redirect("/marke/start");
 }
 
 export async function markeWaehlen(fd: FormData) {
