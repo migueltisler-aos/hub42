@@ -16,6 +16,8 @@ import {
 import { teamBenachrichtigen } from "@/lib/marke-benachrichtigung";
 import { artikelFreigeben } from "@/lib/marken-admin";
 import { zugangslinkErzeugen, zugangslinkSenden, zugangZuEmail } from "@/lib/zugangslink";
+import { registrierungAbschliessen, registrierungAnfordern } from "@/lib/registrierung";
+import { redirect } from "next/navigation";
 
 export interface FormStatus {
   ok: boolean;
@@ -58,13 +60,27 @@ export async function loginAnfordern(_prev: FormStatus | null, fd: FormData): Pr
       const sb = await getSupabaseMarke();
       await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${basisUrl}/marke/auth/confirm` } });
     }
+  } else {
+    // Unbekannte Adresse: Registrierungslink an genau diese Adresse (lib/registrierung.ts).
+    await registrierungAnfordern(email, await herkunft()).catch((e) => console.error("registrierung:", e));
   }
   // Immer dieselbe Antwort, damit niemand ausprobieren kann, welche Adressen es gibt.
   return {
     ok: true,
-    meldung: "Wenn die Adresse bei uns hinterlegt ist, kommt in wenigen Minuten ein Login-Link von Ralf. Er gilt 14 Tage. Bitte auch im Spam-Ordner nachsehen.",
+    meldung: "In wenigen Minuten kommt ein Link von Ralf. Er gilt 14 Tage. Ist deine Adresse neu bei uns, legst du darüber deinen Zugang an. Bitte auch im Spam-Ordner nachsehen.",
     stamp: Date.now(),
   };
+}
+
+export async function registrieren(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
+  const marke = s(fd, "marke");
+  const name = s(fd, "name");
+  const roh = s(fd, "website");
+  const website = roh && /^https?:\/\/\S+\.\S+/.test(roh) ? roh : null;
+  if (!marke || !name) return { ok: false, meldung: "Bitte Marke und Namen angeben.", stamp: Date.now() };
+  const r = await registrierungAbschliessen(s(fd, "token") ?? "", { marke: marke.slice(0, 120), name: name.slice(0, 120), website });
+  if (!r.ok) return { ok: false, meldung: r.meldung, stamp: Date.now() };
+  redirect("/marke/start");
 }
 
 export async function markeWaehlen(fd: FormData) {

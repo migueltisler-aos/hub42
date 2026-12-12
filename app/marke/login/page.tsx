@@ -12,8 +12,8 @@ export default async function MarkeLogin({ searchParams }: { searchParams: Promi
     <section className="mp-login mp-karte" aria-labelledby="login-titel">
       <h1 id="login-titel" className="mp-h1">Anmelden</h1>
       <p>
-        Hier siehst du Abverkauf, Bestand und Auszahlung deiner Marke im Testkaufhaus. Gib die E-Mail-Adresse ein, mit
-        der wir dich eingeladen haben. Du bekommst einen Link, ein Passwort brauchst du nicht.
+        Hier siehst du Abverkauf, Bestand und Auszahlung deiner Marke im Testkaufhaus. Gib deine E-Mail-Adresse ein.
+        Du bekommst einen Link, ein Passwort brauchst du nicht. Neu hier? Über denselben Link legst du deinen Zugang an.
       </p>
       {link && (
         <p className="mp-hinweis mp-hinweis--warn" role="alert">

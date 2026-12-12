@@ -85,7 +85,7 @@
   .mp-feld { display: grid; gap: 6px; }
   .mp-feld > span { font-size: 13px; font-weight: 700; }
   .mp-feld small { color: var(--tinte-leise); font-size: 12px; }
-  input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="date"], select, textarea {
+  input[type="text"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="date"], select, textarea {
     font: inherit; padding: 10px 12px; border: 1px solid var(--linie-fest); background: var(--papier); color: var(--tinte); width: 100%; border-radius: 0;
   }
   input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--licht); outline-offset: 1px; }

@@ -17,6 +17,9 @@ export const GUELTIG_TAGE = 14;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
+export const tokenHash = (token: string) => hash(token);
+export const neuerToken = () => randomBytes(32).toString("base64url");
+
 export function datumDe(d: Date | string): string {
   return new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
 }
@@ -69,6 +72,18 @@ export async function zugangZuEmail(email: string): Promise<{ brandId: string; u
   return z ? { brandId: z.brand_id, userId: z.user_id, email: z.email } : null;
 }
 
+/** Session für eine Adresse herstellen (Cookies) und die Marke wählen. Nur serverseitig nach geprüftem Token aufrufen. */
+export async function anmelden(email: string, brandId: string): Promise<boolean> {
+  const db = getSupabaseAdmin();
+  const { data: link, error: lFehler } = await db.auth.admin.generateLink({ type: "magiclink", email });
+  if (lFehler || !link?.properties?.hashed_token) return false;
+  const sb = await getSupabaseMarke();
+  const { error: vFehler } = await sb.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "email" });
+  if (vFehler) return false;
+  (await cookies()).set(BRAND_COOKIE, brandId, { path: "/marke", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  return true;
+}
+
 export type Einloesung = { ok: true; ziel: string } | { ok: false; grund: "unbekannt" | "abgelaufen" | "fehler" };
 
 /** Link einlösen: prüft Token und Frist, meldet die Person an (Session-Cookies) und wählt die Marke. */
@@ -91,13 +106,7 @@ export async function zugangslinkEinloesen(token: string): Promise<Einloesung> {
     .maybeSingle();
   if (!nutzer) return { ok: false, grund: "abgelaufen" };
 
-  const { data: link, error: lFehler } = await db.auth.admin.generateLink({ type: "magiclink", email: z.email });
-  if (lFehler || !link?.properties?.hashed_token) return { ok: false, grund: "fehler" };
-  const sb = await getSupabaseMarke();
-  const { error: vFehler } = await sb.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "email" });
-  if (vFehler) return { ok: false, grund: "fehler" };
-
-  (await cookies()).set(BRAND_COOKIE, z.brand_id, { path: "/marke", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  if (!(await anmelden(z.email, z.brand_id))) return { ok: false, grund: "fehler" };
   const jetzt = new Date().toISOString();
   await db
     .from("brand_zugangslinks")
