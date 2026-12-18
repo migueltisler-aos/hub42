@@ -51,7 +51,7 @@ export default function ZusageForm({
     <>
       {kannZusagen && <form id={FORM_ID} action={aktion} hidden />}
 
-      <section className="mp-karte mp-druck-aus" aria-labelledby="stufe-titel">
+      <section id="stufe" className="mp-karte mp-druck-aus" style={{ scrollMarginTop: 16 }} aria-labelledby="stufe-titel">
         <h2 id="stufe-titel" className="mp-h2">Deine Stufe</h2>
         <fieldset className="mp-stufen" aria-invalid={f.stufe ? true : undefined}>
           <legend className="sr-only">Stufe wählen</legend>
@@ -148,6 +148,11 @@ export default function ZusageForm({
               <span>{ALEXA_ZUSTIMMUNG_TEXT}</span>
             </label>
             {f.zustimmung && <small className="mp-fehler">{f.zustimmung}</small>}
+            {angenommen && wahl === angenommen && (
+              <p className="mp-leise" style={{ fontSize: 13 }}>
+                Zum Wechseln oben unter <a href="#stufe">Deine Stufe</a> eine höhere Stufe wählen.
+              </p>
+            )}
             <p className="mp-leise" style={{ fontSize: 13 }}>
               Die Rechnung über die Teilnahmegebühr bekommst du 14 Tage vor dem Start, du überweist vorab. Nach der Zusage trägst du deine Daten,
               Produkte und Bankverbindung ein.

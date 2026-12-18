@@ -51,10 +51,16 @@ export default async function MarkeVertrag() {
             <p className="mp-hinweis mp-hinweis--warn">Noch nicht zugesagt. Stufe wählen, Vertrag annehmen, ein Klick.</p>
           )}
           <p className="mp-leise mp-mono">Stand {ALEXA_STAND}</p>
-          <p>
-            <Link href="/marke/spielregeln#zusage" className="mp-knopf mp-knopf--zweit">
-              {angenommen ? "Vertrag ansehen oder Stufe wechseln" : "Jetzt zusagen"}
-            </Link>
+          {/* Früher ein Knopf nach #zusage: der landete am Seitenende vor dem gesperrten Knopf „Stufe … ist zugesagt“ */}
+          <p className="mp-aktionen">
+            {angenommen ? (
+              <>
+                <Link href="/marke/spielregeln" className="mp-knopf mp-knopf--zweit">Vertrag ansehen</Link>
+                <Link href="/marke/spielregeln#stufe" className="mp-knopf mp-knopf--zweit">Stufe wechseln</Link>
+              </>
+            ) : (
+              <Link href="/marke/spielregeln#stufe" className="mp-knopf mp-knopf--zweit">Jetzt zusagen</Link>
+            )}
           </p>
         </section>
       )}

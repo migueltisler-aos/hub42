@@ -187,6 +187,13 @@ export const ALEXA_ANLAGE = {
   lieferfrist: "[OFFEN: spätester Liefertermin]",
 };
 
+/** Lieferung im Alexa für die Seite /marke/lieferung. null = steht noch nicht fest.
+ * spaetestens als YYYY-MM-DD: begrenzt dann auch die Datumswahl und die Prüfung beim Anmelden. */
+export const ALEXA_LIEFERUNG: { adresse: string | null; spaetestens: string | null } = {
+  adresse: null,
+  spaetestens: null,
+};
+
 /** Was eine Marke statt einer offenen Stelle liest. Die [OFFEN]-Fassung sieht nur die Prüfansicht. */
 export const ALEXA_ANLAGE_MARKE = {
   lieferadresse: "nennen wir dir mit der Lieferanmeldung",

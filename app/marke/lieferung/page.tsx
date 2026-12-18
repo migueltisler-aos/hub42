@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ladeLieferanmeldungen, requireMarke } from "@/lib/marke";
-import { ALEXA_ANLAGE_MARKE } from "@/lib/vereinbarung-alexa";
+import { ALEXA_LIEFERUNG } from "@/lib/vereinbarung-alexa";
 import { datum, datumZeit } from "../format";
 import LieferungForm from "./LieferungForm";
 
@@ -24,11 +24,20 @@ export default async function MarkeLieferung() {
 
       <section className="mp-karte" aria-labelledby="adresse-titel">
         <h2 id="adresse-titel" className="mp-h2">Wohin</h2>
-        {/* Die offenen Stellen ([OFFEN]) sieht nur die Prüfansicht des Vertrags, nie eine Marke */}
-        <p>Lieferadresse und spätester Liefertermin: {ALEXA_ANLAGE_MARKE.lieferadresse}.</p>
+        {/* Erst Frist und Adresse, dann die Datumswahl: sonst wählt die Marke einen Tag, der schon zu spät ist */}
+        <ul style={{ display: "grid", gap: 6 }}>
+          <li>
+            <strong>Spätester Liefertermin:</strong>{" "}
+            {ALEXA_LIEFERUNG.spaetestens ? datum(ALEXA_LIEFERUNG.spaetestens) : "steht noch nicht fest, wir tragen ihn hier ein"}
+          </li>
+          <li>
+            <strong>Lieferadresse:</strong>{" "}
+            {ALEXA_LIEFERUNG.adresse ?? "steht noch nicht fest, wir tragen sie hier vor dem Regalstart ein"}
+          </li>
+        </ul>
       </section>
 
-      <LieferungForm heute={heute} />
+      <LieferungForm heute={heute} spaetestens={ALEXA_LIEFERUNG.spaetestens} />
 
       {liste.length > 0 && (
         <section aria-labelledby="angemeldet-titel" style={{ display: "grid", gap: 12 }}>
