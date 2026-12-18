@@ -120,7 +120,7 @@ export default function VereinbarungAlexa({
         <DruckKnopf klein />
       </div>
       <details className="sr-details" data-druck-auf open={pruefung || undefined}>
-        <summary>Alle Regeln lesen</summary>
+        <summary>Alle {ALEXA_REGELN.length} Regeln anzeigen</summary>
         <ol className="sr-regeln">
           {ALEXA_REGELN.map((r, i) => (
             <li key={r.titel}>

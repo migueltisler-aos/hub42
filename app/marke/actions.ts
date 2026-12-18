@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getSupabaseMarke } from "@/lib/supabase-marke";
 import { BRAND_COOKIE, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
-import { ALEXA_VERSION, rechnungsBetrag, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
+import { ALEXA_LIEFERUNG, ALEXA_VERSION, rechnungsBetrag, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
 import {
   eanGueltig,
   GUTSCHRIFT_ZUSTIMMUNG_VERSION,
@@ -383,6 +383,8 @@ export async function lieferungAnmelden(_prev: FormStatus | null, fd: FormData):
   const heute = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 10);
   if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) felder.liefertag = "Bitte ein Lieferdatum wählen.";
   else if (tag < heute) felder.liefertag = "Das Datum liegt in der Vergangenheit.";
+  else if (ALEXA_LIEFERUNG.spaetestens && tag > ALEXA_LIEFERUNG.spaetestens)
+    felder.liefertag = `Zu spät: spätester Liefertermin ist der ${ALEXA_LIEFERUNG.spaetestens.split("-").reverse().join(".")}.`;
   if (!Number.isInteger(kartons) || kartons < 1 || kartons > 500) felder.kartons = "Anzahl Kartons, eine ganze Zahl ab 1.";
   if (Object.keys(felder).length) {
     const werte: Record<string, string | boolean> = { kuehlware: fd.get("kuehlware") === "on" };

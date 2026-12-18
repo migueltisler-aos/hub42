@@ -170,6 +170,11 @@
 /* Vertrag Alexa: Regeln eingeklappt, Stufenwahl als Karten */
 .sr-details > summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .sr-details[open] > summary { margin-bottom: 8px; }
+/* display:flex nimmt dem summary das Dreieck des Browsers, deshalb ein eigenes */
+.sr-details > summary::-webkit-details-marker { display: none; }
+.sr-details > summary::before { content: "▸"; display: inline-block; transition: transform .15s ease-out; }
+.sr-details[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .sr-details > summary::before { transition: none; } }
 .mp .mp-stufen { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .mp .mp-stufe { position: relative; display: grid; gap: 6px; align-content: start; padding: 16px 16px 16px 46px; border: 1px solid var(--linie-fest); background: var(--papier); cursor: pointer; }
 .mp .mp-stufe input { position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; margin: 0; }

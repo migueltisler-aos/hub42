@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { lieferungAnmelden } from "../actions";
 
-export default function LieferungForm({ heute }: { heute: string }) {
+export default function LieferungForm({ heute, spaetestens }: { heute: string; spaetestens: string | null }) {
   const [status, aktion, laeuft] = useActionState(lieferungAnmelden, null);
   const f = status?.felder ?? {};
   const w = status?.ok ? {} : status?.werte ?? {};
@@ -15,7 +15,7 @@ export default function LieferungForm({ heute }: { heute: string }) {
         <div className="mp-felder">
           <label className="mp-feld">
             <span>Liefertag</span>
-            <input type="date" name="liefertag" min={heute} defaultValue={String(w.liefertag ?? "")} aria-invalid={f.liefertag ? true : undefined} required />
+            <input type="date" name="liefertag" min={heute} max={spaetestens ?? undefined} defaultValue={String(w.liefertag ?? "")} aria-invalid={f.liefertag ? true : undefined} required />
             {f.liefertag && <small className="mp-fehler">{f.liefertag}</small>}
           </label>
           <label className="mp-feld">
