@@ -190,7 +190,7 @@ export const ALEXA_ANLAGE = {
 /** Lieferung im Alexa für die Seite /marke/lieferung. null = steht noch nicht fest.
  * spaetestens als YYYY-MM-DD: begrenzt dann auch die Datumswahl und die Prüfung beim Anmelden. */
 export const ALEXA_LIEFERUNG: { adresse: string | null; spaetestens: string | null } = {
-  adresse: null,
+  adresse: "Bilstein GmbH, Birkenweg 5, 15834 Rangsdorf",
   spaetestens: null,
 };
 
