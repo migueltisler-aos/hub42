@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ladeKaeufer, ladeKonditionen, N_KAEUFER, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { ladeKaeufer, konditionenFuerSeite, N_KAEUFER, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { prozent } from "../format";
 
 export const metadata: Metadata = { title: "Käufer" };
@@ -10,7 +10,7 @@ const GESCHLECHT: Record<string, string> = { w: "Frauen", m: "Männer", d: "Dive
 
 export default async function MarkeKaeufer() {
   const m = await requireMarke();
-  const [k, kond] = await Promise.all([ladeKaeufer(m.brandId), ladeKonditionen(m.brandId)]);
+  const [k, kond] = await Promise.all([ladeKaeufer(m.brandId), konditionenFuerSeite(m.brandId)]);
   // Alexa: Käuferdaten stellt das BIFI erst ab Stufe 02 bereit, Stufe 01 bekommt nur den Abverkauf.
   // Ohne Zustimmung gilt Stufe 01. Beeskow-Marken sehen alles wie bisher.
   const nurAbverkauf = vereinbarungFuer(kond) === "alexa" && !["02", "03"].includes(kond?.vereinbarung_stufe ?? "");

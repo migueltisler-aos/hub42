@@ -64,6 +64,15 @@
   .mp-hinweis { background: var(--papier); border-left: 4px solid var(--licht); padding: 14px 16px; }
   .mp-hinweis--warn { border-left-color: var(--warn); background: var(--warn-flaeche); }
 
+  /* Ladezustand (loading.tsx): Platzhalter in Seitenform, leiser Puls */
+  .mp-laden { display: grid; gap: 28px; }
+  .mp-laden__balken { height: 14px; width: 100%; background: var(--linie); animation: mp-puls 1.4s ease-in-out infinite; }
+  .mp-laden__balken--titel { height: 36px; width: min(320px, 60%); }
+  .mp-laden__balken--h2 { height: 20px; width: 40%; }
+  .mp-laden__balken--klein { height: 10px; width: 45%; }
+  .mp-laden__balken--zahl { height: 26px; width: 70%; }
+  .mp-laden__balken--kurz { width: 60%; }
+
   /* Tabellen */
   .mp-tabelle-rahmen { overflow-x: auto; background: var(--papier); border: 1px solid var(--linie); }
   .mp-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -208,3 +217,6 @@
 .mp .mp-checkliste li[data-erledigt="true"] .mp-checkliste__nr { background: var(--licht); }
 .mp .mp-checkliste li[data-erledigt="true"] { color: var(--tinte-leise); }
 @media (max-width: 640px) { .mp .mp-checkliste li { grid-template-columns: 32px 1fr; } .mp .mp-checkliste li > :last-child { grid-column: 2; } }
+
+@keyframes mp-puls { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .mp .mp-laden__balken { animation: none; } }

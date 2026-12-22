@@ -6,6 +6,7 @@
 // EANs dieser Marke.
 import "server-only";
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { getSupabaseAdmin } from "./supabase-admin";
 import { getSupabaseMarke } from "./supabase-marke";
@@ -93,8 +94,18 @@ export type VereinbarungId = "beeskow" | "alexa";
 export const vereinbarungFuer = (k: Pick<Konditionen, "vereinbarung"> | null): VereinbarungId =>
   k?.vereinbarung === "alexa" ? "alexa" : "beeskow";
 
+// ── Gecacht für Layout und Seiten ───────────────────────────────────────────
+//
+// Layout, generateMetadata und Seite laden je für sich. Ohne cache() lief jede
+// Portalseite drei Mal Login-Prüfung, brand_nutzer und Konditionen ab. React
+// cache() hält ein Ergebnis für genau einen Seitenaufbau.
+//
+// Server-Actions nehmen bewusst die frischen Varianten (requireMarkeFrisch,
+// ladeKonditionen): eine Action liest, schreibt (Konditionen, Cookie der
+// Markenwahl) und baut danach die Seite neu, die dann nichts Altes sehen darf.
+
 /** Eingeloggte Marke oder null. Mehrere Marken je Login: Auswahl per Cookie. */
-export async function aktuelleMarke(): Promise<MarkeSession | null> {
+async function ladeMarkeSession(): Promise<MarkeSession | null> {
   const sb = await getSupabaseMarke();
   const { data } = await sb.auth.getUser();
   const user = data.user;
@@ -116,8 +127,20 @@ export async function aktuelleMarke(): Promise<MarkeSession | null> {
   return { userId: user.id, email: user.email ?? "", brandId: aktiv.brandId, brandName: aktiv.brandName, alle };
 }
 
+/** Für Layout und Seiten: einmal je Seitenaufbau. */
+export const aktuelleMarke = cache(ladeMarkeSession);
+
+/** Für Layout und Seiten: einmal je Seitenaufbau. Leitet ohne Login zur Anmeldung. */
 export async function requireMarke(): Promise<MarkeSession> {
-  const m = await aktuelleMarke();
+  return markeOderLogin(await aktuelleMarke());
+}
+
+/** Für Server-Actions: immer frisch, nie aus dem Cache eines Seitenaufbaus. */
+export async function requireMarkeFrisch(): Promise<MarkeSession> {
+  return markeOderLogin(await ladeMarkeSession());
+}
+
+async function markeOderLogin(m: MarkeSession | null): Promise<MarkeSession> {
   if (!m) {
     // Erst hier geladen: so bleibt lib/marke.ts auch außerhalb von Next importierbar
     // (scripts/auswertung-vorschau.ts), next/navigation zieht sonst den Client-Router mit.
@@ -146,6 +169,9 @@ export async function ladeKonditionen(brandId: string): Promise<Konditionen | nu
   if (error) throw error;
   return data as Konditionen | null;
 }
+
+/** Für Layout und Seiten: einmal je Seitenaufbau. Actions und Mails nehmen ladeKonditionen. */
+export const konditionenFuerSeite = cache(ladeKonditionen);
 
 export interface ArtikelAntrag {
   id: string;
@@ -592,10 +618,11 @@ export interface Zusage {
   status: string;
 }
 
-export async function ladeVertrag(brandId: string) {
+/** Nur für die Vertragsseite: generateMetadata und Seite teilen sich einen Lauf. */
+export const ladeVertrag = cache(async (brandId: string) => {
   const db = getSupabaseAdmin();
   const [konditionen, { data: zusagen, error }, { data: foto, error: e2 }] = await Promise.all([
-    ladeKonditionen(brandId),
+    konditionenFuerSeite(brandId),
     db
       .from("crm_zusagen")
       .select("produkt, klasse, regal_cm, laufzeit_monate, monat_netto, gebucht_am, status")
@@ -622,7 +649,7 @@ export async function ladeVertrag(brandId: string) {
     zusagen: (zusagen ?? []) as Zusage[],
     foto: foto ? { url: fotoUrl, aufgenommen_am: foto.aufgenommen_am as string } : null,
   };
-}
+});
 
 export interface AbrechnungZeile {
   id: string;

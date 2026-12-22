@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ladeArtikel, ladeArtikelAntraege, ladeBestand, ladeKonditionen, requireMarke } from "@/lib/marke";
+import { ladeArtikel, ladeArtikelAntraege, ladeBestand, konditionenFuerSeite, requireMarke } from "@/lib/marke";
 import ArtikelForm from "./ArtikelForm";
 import ArtikelBearbeiten from "./ArtikelBearbeiten";
 import { artikelEntfernen } from "../actions";
@@ -37,7 +37,7 @@ export default async function MarkeArtikel({ searchParams }: { searchParams: Pro
     ladeArtikel(m.brandId),
     ladeArtikelAntraege(m.brandId),
     ladeBestand(m.brandId),
-    ladeKonditionen(m.brandId),
+    konditionenFuerSeite(m.brandId),
   ]);
 
   const bestand = new Map(zeilen.map((z) => [z.ean, z]));

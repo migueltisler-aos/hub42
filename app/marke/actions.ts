@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getSupabaseMarke } from "@/lib/supabase-marke";
-import { BRAND_COOKIE, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { BRAND_COOKIE, ladeKonditionen, requireMarkeFrisch, vereinbarungFuer } from "@/lib/marke";
 import { ALEXA_LIEFERUNG, ALEXA_VERSION, rechnungsBetrag, stufe as stufeVon } from "@/lib/vereinbarung-alexa";
 import {
   eanGueltig,
@@ -84,7 +84,7 @@ export async function registrieren(_prev: FormStatus | null, fd: FormData): Prom
 }
 
 export async function markeWaehlen(fd: FormData) {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const id = s(fd, "brand_id");
   if (id && m.alle.some((a) => a.brandId === id)) {
     (await cookies()).set(BRAND_COOKIE, id, { path: "/marke", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
@@ -95,7 +95,7 @@ export async function markeWaehlen(fd: FormData) {
 // ── Stammdaten ──────────────────────────────────────────────────────────────
 
 export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const einreichen = fd.get("aktion") === "einreichen";
   const alt = await ladeKonditionen(m.brandId);
   // Alexa-Marken stimmen der Partnervereinbarung unter /marke/spielregeln zu, nicht hier.
@@ -215,7 +215,7 @@ export async function stammdatenSpeichern(_prev: FormStatus | null, fd: FormData
 // ── Fürs Verkaufsteam (Alexa, Onboarding Schritt 5) ─────────────────────────
 
 export async function verkaufsteamSpeichern(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const tasting = s(fd, "vt_tasting");
   const verkaufsteam: Record<string, string | boolean | null> = {
     tasting: tasting === "ja" ? true : tasting === "nein" ? false : null,
@@ -233,7 +233,7 @@ export async function verkaufsteamSpeichern(_prev: FormStatus | null, fd: FormDa
 // ── Artikel ─────────────────────────────────────────────────────────────────
 
 export async function artikelHinzufuegen(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const felder: Record<string, string> = {};
   // Artikel im Regal: Schlüssel bleibt fest (EAN oder TK-Nummer), die Änderung geht als Antrag in die Prüfung
   const regalEan = s(fd, "regal_ean");
@@ -295,7 +295,7 @@ export async function artikelHinzufuegen(_prev: FormStatus | null, fd: FormData)
 }
 
 export async function artikelEntfernen(fd: FormData) {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const id = s(fd, "id");
   if (!id) return;
   // Nur eigene, noch nicht freigegebene Anträge
@@ -311,7 +311,7 @@ export async function artikelEntfernen(fd: FormData) {
 // ── Partnervereinbarung Alexa: Stufe wählen und zustimmen ───────────────────
 
 export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const alt = await ladeKonditionen(m.brandId);
   if (vereinbarungFuer(alt) !== "alexa") {
     return { ok: false, meldung: "Für deine Marke gilt eine andere Vereinbarung.", stamp: Date.now() };
@@ -376,7 +376,7 @@ export async function vereinbarungAnnehmen(_prev: FormStatus | null, fd: FormDat
 // ── Lieferung anmelden ──────────────────────────────────────────────────────
 
 export async function lieferungAnmelden(_prev: FormStatus | null, fd: FormData): Promise<FormStatus> {
-  const m = await requireMarke();
+  const m = await requireMarkeFrisch();
   const felder: Record<string, string> = {};
   const tag = s(fd, "liefertag");
   const kartons = Number(s(fd, "kartons"));

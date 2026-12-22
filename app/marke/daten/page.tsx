@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ladeKonditionen, ladePipelineAnsprechpartner, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { konditionenFuerSeite, ladePipelineAnsprechpartner, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { GUTSCHRIFT_ZUSTIMMUNG_TEXT } from "@/lib/abrechnung-model";
 import StammdatenForm from "./StammdatenForm";
 import { VERKAUFSTEAM_FRAGEN } from "@/lib/spielregeln";
@@ -17,7 +17,7 @@ const STATUS: Record<string, string> = {
 export default async function MarkeDaten({ searchParams }: { searchParams: Promise<{ willkommen?: string }> }) {
   const { willkommen } = await searchParams;
   const m = await requireMarke();
-  const k = await ladeKonditionen(m.brandId);
+  const k = await konditionenFuerSeite(m.brandId);
   const status = k?.status ?? "entwurf";
   const alexa = vereinbarungFuer(k) === "alexa";
   // Alexa: Ansprechperson aus der Pipeline vorbefüllen, solange die Stammdaten leer sind

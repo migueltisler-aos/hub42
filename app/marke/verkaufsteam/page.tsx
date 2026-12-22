@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { konditionenFuerSeite, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { VERKAUFSTEAM_FRAGEN } from "@/lib/spielregeln";
 import { VERKAUFSTEAM_MIN } from "@/lib/onboarding-model";
 import VerkaufsteamForm from "./VerkaufsteamForm";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function MarkeVerkaufsteam() {
   const m = await requireMarke();
-  const k = await ladeKonditionen(m.brandId);
+  const k = await konditionenFuerSeite(m.brandId);
   if (vereinbarungFuer(k) !== "alexa") redirect("/marke/daten#verkaufsteam");
   const vt = k?.verkaufsteam ?? {};
 

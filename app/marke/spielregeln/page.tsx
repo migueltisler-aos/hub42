@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { aktuelleMarke, ladeArtikelAntraege, ladeKonditionen, ladePipelineAnsprechpartner, vereinbarungFuer } from "@/lib/marke";
+import { aktuelleMarke, ladeArtikelAntraege, konditionenFuerSeite, ladePipelineAnsprechpartner, vereinbarungFuer } from "@/lib/marke";
 import { ALEXA_NAME } from "@/lib/vereinbarung-alexa";
 import { euro, inCent } from "@/lib/abrechnung-model";
 import {
@@ -23,7 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const { fassung } = await searchParams;
   if (fassung === "alexa") return { title: ALEXA_NAME };
   const m = await aktuelleMarke();
-  const k = m ? await ladeKonditionen(m.brandId) : null;
+  const k = m ? await konditionenFuerSeite(m.brandId) : null;
   return { title: vereinbarungFuer(k) === "alexa" ? ALEXA_NAME : "Spielregeln" };
 }
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ function Absaetze({ text }: { text: Absatz[] }) {
 export default async function Spielregeln({ searchParams }: { searchParams: Promise<Suche> }) {
   const { fassung, pruefung } = await searchParams;
   const m = await aktuelleMarke();
-  const [k, artikel] = m ? await Promise.all([ladeKonditionen(m.brandId), ladeArtikelAntraege(m.brandId)]) : [null, []];
+  const [k, artikel] = m ? await Promise.all([konditionenFuerSeite(m.brandId), ladeArtikelAntraege(m.brandId)]) : [null, []];
   const alexaGilt = vereinbarungFuer(k) === "alexa";
   const pruefansicht = fassung === "alexa" && pruefung === "1";
   if (pruefansicht) return <VereinbarungAlexa m={null} k={null} ansprechpartner={null} pruefung />;
