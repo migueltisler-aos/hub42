@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ladeDashboard, ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { ladeDashboard, konditionenFuerSeite, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { ladeFunnel } from "@/lib/zaehlung";
 import { abrechnungsGrenzen, euro } from "@/lib/abrechnung-model";
 import { datumZeit, monatName } from "./format";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MarkeUebersicht() {
   const m = await requireMarke();
-  const [d, k, f] = await Promise.all([ladeDashboard(m.brandId), ladeKonditionen(m.brandId), ladeFunnel(m.brandId)]);
+  const [d, k, f] = await Promise.all([ladeDashboard(m.brandId), konditionenFuerSeite(m.brandId), ladeFunnel(m.brandId)]);
   const v = d.vorschau;
   const alexa = vereinbarungFuer(k) === "alexa";
 

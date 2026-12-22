@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ladeKonditionen, requireMarke, vereinbarungFuer } from "@/lib/marke";
+import { konditionenFuerSeite, requireMarke, vereinbarungFuer } from "@/lib/marke";
 import { zusageAktuell } from "@/lib/onboarding-model";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // danach zur Übersicht, dort führt die Checkliste zum nächsten offenen Schritt.
 export default async function MarkeStart() {
   const m = await requireMarke();
-  const k = await ladeKonditionen(m.brandId);
+  const k = await konditionenFuerSeite(m.brandId);
   if (vereinbarungFuer(k) === "alexa") redirect(zusageAktuell(k) ? "/marke" : "/marke/spielregeln");
   redirect(!k || k.status === "entwurf" ? "/marke/daten?willkommen=1" : "/marke");
 }
