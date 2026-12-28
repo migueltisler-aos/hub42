@@ -9,7 +9,7 @@ export type MonatsStand =
   | "abgerechnet" // Belege erstellt, Auszahlung steht aus
   | "bezahlt" // Auszahlung überwiesen
   | "verrechnet" // abgerechnet, aber nichts auszuzahlen (Miete, Vortrag)
-  | "vorab"; // Verkäufe vor ABRECHNUNG_AB, außerhalb des Portals ausbezahlt
+  | "vorab"; // Verkäufe vor ABRECHNUNG_AB, im Portal nicht erfasst, Zahlstand unbekannt
 
 export interface GespeicherterMonat {
   zeitraum: string;
@@ -35,7 +35,7 @@ export const STAND_TEXT: Record<MonatsStand, string> = {
   abgerechnet: "abgerechnet",
   bezahlt: "bezahlt",
   verrechnet: "verrechnet",
-  vorab: "vorab bezahlt",
+  vorab: "vor Portalstart",
 };
 
 export function leistungsmonate(
@@ -72,7 +72,7 @@ export function leistungsmonate(
     if (begonnen && (mitUmsatz.has(zeitraum) || miete)) {
       return { ...basis, stand: jetzt.getTime() < Date.parse(bis) ? "laeuft" : "offen", abgerechnet: false, bezahlt: false };
     }
-    if (mitVorab.has(zeitraum)) return { ...basis, stand: "vorab", abgerechnet: true, bezahlt: true };
+    if (mitVorab.has(zeitraum)) return { ...basis, stand: "vorab", abgerechnet: false, bezahlt: false };
     return { ...basis, stand: "leer", abgerechnet: false, bezahlt: false };
   });
 }

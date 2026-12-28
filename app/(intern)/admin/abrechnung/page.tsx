@@ -2,7 +2,8 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { alsBezahlt, finalisieren, ladeLauf } from "@/lib/abrechnung-lauf";
+import { alsBezahlt, externAbrechnen, externZuruecknehmen, finalisieren, ladeLauf } from "@/lib/abrechnung-lauf";
+import { pruefeExtern } from "@/lib/abrechnung-extern";
 import { abrechnungsGrenzen, aktuellePeriode, euro } from "@/lib/abrechnung-model";
 import { PageShell } from "../../_components/ui/surfaces";
 
@@ -38,6 +39,34 @@ async function bezahltAktion(fd: FormData) {
   redirect(`/admin/abrechnung?monat=${monat}&m=${encodeURIComponent("Als überwiesen markiert.")}`);
 }
 
+async function externAktion(fd: FormData) {
+  "use server";
+  const monat = gueltig(String(fd.get("monat")));
+  const von = (await cookies()).get("pipeline_user")?.value ?? "Team";
+  const t = (n: string) => String(fd.get(n) ?? "");
+  let meldung = "Als extern abgerechnet eingetragen, die Marke sieht den Stand im Portal.";
+  try {
+    const heute = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 10);
+    const eingabe = pruefeExtern(
+      { gs_nr: t("gs_nr"), umsatz: t("umsatz"), betrag: t("betrag"), ust: t("ust"), bezahlt_tag: t("bezahlt_tag") },
+      heute
+    );
+    await externAbrechnen(t("brand_id"), monat, eingabe, von);
+  } catch (e) {
+    meldung = e instanceof Error ? e.message : "Eintragen hat nicht geklappt.";
+  }
+  revalidatePath("/admin/abrechnung");
+  redirect(`/admin/abrechnung?monat=${monat}&m=${encodeURIComponent(meldung)}`);
+}
+
+async function externZurueckAktion(fd: FormData) {
+  "use server";
+  const monat = gueltig(String(fd.get("monat")));
+  await externZuruecknehmen(String(fd.get("id")));
+  revalidatePath("/admin/abrechnung");
+  redirect(`/admin/abrechnung?monat=${monat}&m=${encodeURIComponent("Eintrag zurückgenommen.")}`);
+}
+
 export default async function AbrechnungAdmin({ searchParams }: { searchParams: Promise<{ monat?: string; m?: string }> }) {
   const { monat: roh, m: meldung } = await searchParams;
   const monat = gueltig(roh);
@@ -45,6 +74,7 @@ export default async function AbrechnungAdmin({ searchParams }: { searchParams: 
   const laufend = new Date().toISOString() < abrechnungsGrenzen(monat).bis;
   const zeilen = await ladeLauf(monat);
   const knopf = "px-3 py-1.5 min-h-9 bg-bronze text-green-dark text-xs font-semibold hover:bg-bronze-light disabled:opacity-40";
+  const feld = "block w-full mt-1 bg-green-dark border border-stone-dark text-cream text-sm px-2 py-1.5";
   const knopf2 = "px-3 py-1.5 min-h-9 border border-stone-dark text-cream text-xs hover:border-bronze";
 
   return (
@@ -72,7 +102,7 @@ export default async function AbrechnungAdmin({ searchParams }: { searchParams: 
         <Link className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/jahr?jahr=${monat.slice(0, 4)}`}>Alle Monate 1–12</Link>
         <a className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/export?monat=${monat}&format=csv`}>Kontroll-CSV</a>
         <a className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/export?monat=${monat}&format=sepa`}>SEPA-Datei (pain.001)</a>
-        <span className="text-stone">enthält alle finalen, noch nicht überwiesenen Auszahlungen</span>
+        <span className="text-stone">enthält alle finalen, noch nicht überwiesenen Auszahlungen, ohne extern abgerechnete</span>
       </div>
 
       {zeilen.length === 0 ? (
@@ -119,14 +149,30 @@ export default async function AbrechnungAdmin({ searchParams }: { searchParams: 
                     </td>
                     <td className="py-2.5 pr-3 text-xs">
                       {s === "bezahlt" ? `überwiesen · ${z.gespeichert?.gs_nr}` : s === "final" ? `final · ${z.gespeichert?.gs_nr}` : "offen"}
+                      {z.gespeichert?.extern && <div className="text-stone mt-1">extern abgerechnet</div>}
                     </td>
                     <td className="py-2.5">
                       {!s || s === "entwurf" ? (
+                        <>
                         <form action={finalAktion}>
                           <input type="hidden" name="brand_id" value={z.brandId} />
                           <input type="hidden" name="monat" value={monat} />
                           <button className={knopf} disabled={laufend || z.hindernisse.length > 0}>Finalisieren</button>
                         </form>
+                        <details className="mt-2">
+                          <summary className="text-bronze text-xs cursor-pointer underline underline-offset-4">Extern abgerechnet</summary>
+                          <form action={externAktion} className="grid gap-2 mt-2 w-44 text-xs text-stone">
+                            <input type="hidden" name="brand_id" value={z.brandId} />
+                            <input type="hidden" name="monat" value={monat} />
+                            <label>Belegnummer<input name="gs_nr" required className={feld} /></label>
+                            <label>Umsatz brutto €<input name="umsatz" required inputMode="decimal" defaultValue={(a.umsatz_brutto_ct / 100).toFixed(2).replace(".", ",")} className={feld} /></label>
+                            <label>Gutschrift brutto €<input name="betrag" required inputMode="decimal" className={feld} /></label>
+                            <label>davon USt €<input name="ust" required inputMode="decimal" className={feld} /></label>
+                            <label>Bezahlt am (leer = noch nicht)<input name="bezahlt_tag" type="date" className={feld} /></label>
+                            <button className={knopf}>Eintragen</button>
+                          </form>
+                        </details>
+                        </>
                       ) : s === "final" ? (
                         <form action={bezahltAktion}>
                           <input type="hidden" name="id" value={z.gespeichert!.id} />
@@ -134,6 +180,13 @@ export default async function AbrechnungAdmin({ searchParams }: { searchParams: 
                           <button className={knopf2}>Überwiesen</button>
                         </form>
                       ) : null}
+                      {z.gespeichert?.extern && (
+                        <form action={externZurueckAktion} className="mt-2">
+                          <input type="hidden" name="id" value={z.gespeichert.id} />
+                          <input type="hidden" name="monat" value={monat} />
+                          <button className="text-stone text-xs underline underline-offset-4 hover:text-bronze">Zurücknehmen</button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 );

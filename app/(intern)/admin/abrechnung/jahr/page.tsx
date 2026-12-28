@@ -80,7 +80,7 @@ export default async function LeistungsmonateAdmin({ searchParams }: { searchPar
       )}
       <p className="text-stone text-xs mt-6">
         „Offen“ heißt: Monat zu Ende, im Portal noch nicht finalisiert. „Bezahlt“ heißt: überwiesen. „Verrechnet“: abgerechnet, nichts
-        auszuzahlen. „Vorab bezahlt“: Verkäufe vor dem 20.11.2026, außerhalb des Portals ausbezahlt. Der 30.11.2026 zählt in den Dezember.
+        auszuzahlen. „Vor Portalstart“: Verkäufe vor dem 20.11.2026, im Portal nicht erfasst. Der 30.11.2026 zählt in den Dezember.
       </p>
     </PageShell>
   );

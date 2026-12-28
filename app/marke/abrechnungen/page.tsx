@@ -36,7 +36,7 @@ export default async function MarkeAbrechnungen({ searchParams }: { searchParams
             {x.stand === "leer" ? (
               <span>–</span>
             ) : (
-              <span className={x.bezahlt ? "mp-marke mp-marke--licht" : "mp-marke"}>{x.stand === "offen" ? "Abrechnung folgt" : x.bezahlt ? "bezahlt" : STAND_TEXT[x.stand]}</span>
+              <span className={x.bezahlt ? "mp-marke mp-marke--licht" : "mp-marke"}>{x.stand === "offen" ? "Abrechnung folgt" : STAND_TEXT[x.stand]}</span>
             )}
             {x.stand === "bezahlt" && x.bezahlt_am && <span className="mp-leise">am {datum(x.bezahlt_am)}</span>}
             {x.stand === "verrechnet" && <span className="mp-leise">keine Auszahlung</span>}
@@ -78,7 +78,7 @@ export default async function MarkeAbrechnungen({ searchParams }: { searchParams
                     )}
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {a.gs_pdf_pfad && <a href={`/marke/abrechnungen/${a.id}/gutschrift`}>Gutschrift {a.gs_nr}</a>}
+                    {a.gs_pdf_pfad ? <a href={`/marke/abrechnungen/${a.id}/gutschrift`}>Gutschrift {a.gs_nr}</a> : a.gs_nr && <>Gutschrift {a.gs_nr}</>}
                     {a.rg_pdf_pfad && (
                       <>
                         <br />

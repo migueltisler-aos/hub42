@@ -11,7 +11,7 @@ test("immer zwölf Monate, ohne Umsatz leer", () => {
   assert.deepEqual(stand({}), Array(12).fill("leer"));
 });
 
-test("Verkauf vor dem Stichtag ist vorab bezahlt, danach zählt das Portal", () => {
+test("Verkauf vor dem Stichtag gilt nie als bezahlt, danach zählt das Portal", () => {
   const s = stand({ verkaufZeiten: ["2026-10-17T10:00:00Z", "2026-11-10T10:00:00Z"] });
   assert.equal(s[9], "vorab");
   assert.equal(s[10], "vorab");
