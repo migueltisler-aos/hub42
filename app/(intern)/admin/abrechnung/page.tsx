@@ -69,6 +69,7 @@ export default async function AbrechnungAdmin({ searchParams }: { searchParams: 
       )}
 
       <div className="flex gap-4 mb-4 text-sm">
+        <Link className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/jahr?jahr=${monat.slice(0, 4)}`}>Alle Monate 1–12</Link>
         <a className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/export?monat=${monat}&format=csv`}>Kontroll-CSV</a>
         <a className="text-bronze underline underline-offset-4" href={`/admin/abrechnung/export?monat=${monat}&format=sepa`}>SEPA-Datei (pain.001)</a>
         <span className="text-stone">enthält alle finalen, noch nicht überwiesenen Auszahlungen</span>

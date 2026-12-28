@@ -75,6 +75,8 @@
 
   .mp-marke { display: inline-block; padding: 2px 8px; font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--tinte); }
   .mp-marke--licht { background: var(--licht); }
+  .mp-monate { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); font-size: 13px; }
+  .mp-monate li { background: var(--papier); border: 1px solid var(--linie); padding: 12px 14px; display: grid; gap: 6px; justify-items: start; align-content: start; }
   .mp-marke--warn { background: var(--warn); color: var(--papier); border-color: var(--warn); }
 
   /* Formulare */
